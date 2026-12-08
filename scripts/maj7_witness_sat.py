@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Exact SAT model for k-witness strict majority; no symmetry assumptions.
 
-Each witness uses n ordered, distinct-variable decision-list rules.  A shorter
-list pads its unused rules with the default output, so this is precisely the
-at-most-n-rule class.  `fixable_iff_dl` proves the class equals Fixable.
+Each witness uses n ordered, distinct-variable decision-list rules.  In an
+arbitrary DL, after the first test of variable i with bit b has failed, a
+later test of (i,b) is unreachable and a later test of (i,!b) always fires.
+Deleting the former or replacing the latter's tail by its output removes a
+repeat without changing the function.  Thus at most n distinct-variable
+rules suffice.  A shorter list pads its unused rules with the default output.
+`fixable_iff_dl` proves the resulting class equals Fixable.
 The arbitrary aggregator exists exactly when every opposite-target pair has
 different witness signatures.  No witness, variable, sign, or output symmetry
 breaking is used.  For maj7/5 only, two entailed constraints reuse the
@@ -75,7 +79,7 @@ def add_ite(cnf, out, cond, yes, no):
                 [cond, -no, out], [cond, no, -out]])
 
 
-def build(n, k):
+def build(n, k, strong_purity=False):
     pool, cnf = IDPool(), CNF()
     V = lambda *key: pool.id(key)
     # Every rule selects one unused variable; thus the n rules form a
@@ -112,6 +116,31 @@ def build(n, k):
             for w in range(k):
                 for v in range(w + 1, k):
                     cnf.append([-V('sel', w, 0, i), -V('sel', v, 0, i)])
+        if strong_purity:
+            # A face constancy flag is equivalent to all 64 outputs on that
+            # face being 0 or 1. Sign purity excludes opposite-sign flags;
+            # no-shared-face excludes flags for distinct witnesses together.
+            sign = V('bit', 0, 0)
+            for w in range(k):
+                for i in range(n):
+                    for b in (0, 1):
+                        face = [x for x in range(1 << n)
+                                if ((x >> i) & 1) == b]
+                        zero, one = V('face0', w, i, b), V('face1', w, i, b)
+                        for x in face:
+                            out = V('out', w, x)
+                            cnf.append([-zero, -out])
+                            cnf.append([-one, out])
+                        cnf.append([zero] + [V('out', w, x) for x in face])
+                        cnf.append([one] + [-V('out', w, x) for x in face])
+                        if b == 0:
+                            cnf.extend([[-sign, -zero], [-sign, -one]])
+                        else:
+                            cnf.extend([[sign, -zero], [sign, -one]])
+                        for v in range(w):
+                            for c in (0, 1):
+                                cnf.append([-V(f'face{c}', v, i, b), -zero])
+                                cnf.append([-V(f'face{c}', v, i, b), -one])
     positives = [x for x in range(1 << n) if majority(x, n)]
     negatives = [x for x in range(1 << n) if not majority(x, n)]
     for x in positives:
@@ -126,10 +155,12 @@ def build(n, k):
     return cnf, pool
 
 
-def solve(n, k, solver_name='cadical195', proof=None, limit_seconds=None):
+def solve(n, k, solver_name='cadical195', proof=None, limit_seconds=None,
+          strong_purity=False):
     start = time.monotonic()
-    cnf, pool = build(n, k)
-    print(f"CNF n={n} k={k}: {pool.top} variables, {len(cnf.clauses)} clauses; "
+    cnf, pool = build(n, k, strong_purity=strong_purity)
+    print(f"CNF n={n} k={k} strong_purity={strong_purity}: "
+          f"{pool.top} variables, {len(cnf.clauses)} clauses; "
           f"encode {time.monotonic()-start:.1f}s", flush=True)
     with Solver(name=solver_name, bootstrap_with=cnf.clauses,
                 with_proof=proof is not None) as solver:
@@ -200,7 +231,7 @@ def controls():
         print(f"control maj{n}/{k} PASS", flush=True)
 
 
-def check_kissat_model(logfile):
+def check_kissat_model(logfile, strong_purity=False):
     lines = Path(logfile).read_text().splitlines()
     if not any(line.startswith('s SATISFIABLE') for line in lines):
         raise ValueError('Kissat log does not report SAT')
@@ -208,7 +239,7 @@ def check_kissat_model(logfile):
              for word in line.split()[1:] if int(word) > 0}
     if not model:
         raise ValueError('Kissat log has no model')
-    _, pool = build(7, 5)
+    _, pool = build(7, 5, strong_purity=strong_purity)
     witnesses = [sum((int(pool.id(('out', w, x)) in model) << x)
                      for x in range(128)) for w in range(5)]
     valid, aggregator = check(witnesses, 7)
@@ -227,22 +258,25 @@ def main():
     p.add_argument('--cnf', help='write the exact DIMACS formula for DRAT checking')
     p.add_argument('--limit-seconds', type=int, default=21600)
     p.add_argument('--kissat-log')
+    p.add_argument('--strong-purity', action='store_true')
     args = p.parse_args()
     if args.mode == 'controls':
         controls()
     elif args.mode == 'check-model':
         if not args.kissat_log:
             p.error('--check-model requires --kissat-log')
-        result = check_kissat_model(args.kissat_log)
+        result = check_kissat_model(args.kissat_log,
+                                    strong_purity=args.strong_purity)
         if args.result:
             Path(args.result).write_text(json.dumps(result, indent=2) + '\n')
         print(json.dumps(result), flush=True)
     else:
         if args.cnf:
-            cnf, _ = build(7, 5)
+            cnf, _ = build(7, 5, strong_purity=args.strong_purity)
             cnf.to_file(args.cnf)
         result, stats = solve(7, 5, proof=args.proof,
-                              limit_seconds=args.limit_seconds)
+                              limit_seconds=args.limit_seconds,
+                              strong_purity=args.strong_purity)
         if args.result:
             Path(args.result).write_text(json.dumps(
                 result if result is not None else
