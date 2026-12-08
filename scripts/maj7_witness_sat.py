@@ -79,7 +79,7 @@ def add_ite(cnf, out, cond, yes, no):
                 [cond, -no, out], [cond, no, -out]])
 
 
-def build(n, k, strong_purity=False):
+def build(n, k, strong_purity=False, essential=False):
     pool, cnf = IDPool(), CNF()
     V = lambda *key: pool.id(key)
     # Every rule selects one unused variable; thus the n rules form a
@@ -152,14 +152,33 @@ def build(n, k, strong_purity=False):
                             [a, -b, d], [-a, b, d]])
                 diffs.append(d)
             cnf.append(diffs)
+    if essential:
+        if (n, k) != (7, 5):
+            raise ValueError('essential witness clauses are proved only for maj7/5')
+        # If witness w had no uniquely separated opposite-target pair,
+        # deleting w would leave a four-witness solution, contradicting
+        # `maj7_no_four_fixable_witnesses`.
+        for w in range(k):
+            unique = []
+            for x in positives:
+                for y in negatives:
+                    u = V('unique', w, x, y)
+                    unique.append(u)
+                    cnf.append([-u, V('diff', w, x, y)])
+                    for v in range(k):
+                        if v != w:
+                            cnf.append([-u, -V('diff', v, x, y)])
+            cnf.append(unique)
     return cnf, pool
 
 
 def solve(n, k, solver_name='cadical195', proof=None, limit_seconds=None,
-          strong_purity=False):
+          strong_purity=False, essential=False):
     start = time.monotonic()
-    cnf, pool = build(n, k, strong_purity=strong_purity)
-    print(f"CNF n={n} k={k} strong_purity={strong_purity}: "
+    cnf, pool = build(n, k, strong_purity=strong_purity,
+                      essential=essential)
+    print(f"CNF n={n} k={k} strong_purity={strong_purity} "
+          f"essential={essential}: "
           f"{pool.top} variables, {len(cnf.clauses)} clauses; "
           f"encode {time.monotonic()-start:.1f}s", flush=True)
     with Solver(name=solver_name, bootstrap_with=cnf.clauses,
@@ -231,7 +250,7 @@ def controls():
         print(f"control maj{n}/{k} PASS", flush=True)
 
 
-def check_kissat_model(logfile, strong_purity=False):
+def check_kissat_model(logfile, strong_purity=False, essential=False):
     lines = Path(logfile).read_text().splitlines()
     if not any(line.startswith('s SATISFIABLE') for line in lines):
         raise ValueError('Kissat log does not report SAT')
@@ -239,7 +258,8 @@ def check_kissat_model(logfile, strong_purity=False):
              for word in line.split()[1:] if int(word) > 0}
     if not model:
         raise ValueError('Kissat log has no model')
-    _, pool = build(7, 5, strong_purity=strong_purity)
+    _, pool = build(7, 5, strong_purity=strong_purity,
+                    essential=essential)
     witnesses = [sum((int(pool.id(('out', w, x)) in model) << x)
                      for x in range(128)) for w in range(5)]
     valid, aggregator = check(witnesses, 7)
@@ -259,6 +279,7 @@ def main():
     p.add_argument('--limit-seconds', type=int, default=21600)
     p.add_argument('--kissat-log')
     p.add_argument('--strong-purity', action='store_true')
+    p.add_argument('--essential', action='store_true')
     args = p.parse_args()
     if args.mode == 'controls':
         controls()
@@ -266,17 +287,20 @@ def main():
         if not args.kissat_log:
             p.error('--check-model requires --kissat-log')
         result = check_kissat_model(args.kissat_log,
-                                    strong_purity=args.strong_purity)
+                                    strong_purity=args.strong_purity,
+                                    essential=args.essential)
         if args.result:
             Path(args.result).write_text(json.dumps(result, indent=2) + '\n')
         print(json.dumps(result), flush=True)
     else:
         if args.cnf:
-            cnf, _ = build(7, 5, strong_purity=args.strong_purity)
+            cnf, _ = build(7, 5, strong_purity=args.strong_purity,
+                           essential=args.essential)
             cnf.to_file(args.cnf)
         result, stats = solve(7, 5, proof=args.proof,
                               limit_seconds=args.limit_seconds,
-                              strong_purity=args.strong_purity)
+                              strong_purity=args.strong_purity,
+                              essential=args.essential)
         if args.result:
             Path(args.result).write_text(json.dumps(
                 result if result is not None else
