@@ -1,9 +1,9 @@
 # maj7 five-witness SAT attempt (2026-12-08)
 
 **Result: open.** Seven single-core solver runs were stopped at a two-hour
-assessment without SAT or UNSAT. This was an exploratory stall, four hours
-short of the allowed six-hour ceiling. No maj7 certificate was completed, and
-the Lean bracket `[5, 6]` is unchanged.
+assessment without SAT or UNSAT. The six-hour ceiling was not exhausted; all
+solvers were still exploring when interrupted. No maj7 certificate was
+completed, and the Lean bracket `[5, 6]` is unchanged.
 
 The encoding in `scripts/maj7_witness_sat.py` uses at most seven distinct
 decision-list rules per witness and requires a differing witness on every
