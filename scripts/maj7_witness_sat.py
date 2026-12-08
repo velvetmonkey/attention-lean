@@ -79,7 +79,7 @@ def add_ite(cnf, out, cond, yes, no):
                 [cond, -no, out], [cond, no, -out]])
 
 
-def build(n, k, strong_purity=False, essential=False):
+def build(n, k, strong_purity=False, essential=False, separation=True):
     pool, cnf = IDPool(), CNF()
     V = lambda *key: pool.id(key)
     # Every rule selects one unused variable; thus the n rules form a
@@ -143,7 +143,7 @@ def build(n, k, strong_purity=False, essential=False):
                                 cnf.append([-V(f'face{c}', v, i, b), -one])
     positives = [x for x in range(1 << n) if majority(x, n)]
     negatives = [x for x in range(1 << n) if not majority(x, n)]
-    for x in positives:
+    for x in (positives if separation else ()):
         for y in negatives:
             diffs = []
             for w in range(k):
@@ -230,19 +230,58 @@ def controls():
     assert counts == [2, 4, 14, 96, 1050], counts
     for n in range(1, 5):
         # Enumerate all truth tables independently from the subcube definition.
-        direct = sum(direct_fixable(f, n)
-                     for f in range(1 << (1 << n)))
-        assert direct == counts[n], (n, direct, counts[n])
+        direct = {f for f in range(1 << (1 << n)) if direct_fixable(f, n)}
+        assert len(direct) == counts[n], (n, len(direct), counts[n])
+        cnf, pool = build(n, 1, separation=False)
+        outputs = [pool.id(('out', 0, x)) for x in range(1 << n)]
+        projected = set()
+        with Solver(name='cadical195', bootstrap_with=cnf.clauses) as solver:
+            while solver.solve():
+                model = set(solver.get_model())
+                table = sum((int(v in model) << x) for x, v in enumerate(outputs))
+                assert table not in projected, (n, table)
+                projected.add(table)
+                solver.add_clause([-v if v in model else v for v in outputs])
+        assert projected == direct, (n, len(projected), len(direct),
+                                     projected - direct, direct - projected)
+        print(f"projected Fixable n={n} PASS: {len(projected)} tables", flush=True)
     print(f"Fixable counts PASS {counts}", flush=True)
     # First planted tuple: parity on three coordinates is not Fixable.
     parity = sum((((x & 7).bit_count() & 1) << x) for x in range(128))
     ok, reason = check([parity] + [0] * 4, 7)
     assert not ok and 'not Fixable' in reason
     print(f"planted non-Fixable rejection PASS: {reason}", flush=True)
-    # Second planted tuple: all constants are Fixable but identify opposite
-    # majority points (in particular 0 and 127).
-    ok, reason = check([0] * 5, 7)
-    assert not ok and 'separation fails' in reason
+    # Pin a maj7/6 SAT model to the six explicit Lean witnesses. Flip one
+    # output of the first dictator. The new witness is still Fixable, and
+    # this creates exactly one opposite-majority collision.
+    def lean_witness(j, x):
+        b = lambda i: (x >> i) & 1
+        return int((b(0), b(1),
+                    not b(6) or (not b(2) and not b(3) and not b(4)),
+                    b(5) and (b(2) or b(3) or b(4) or b(6)),
+                    b(4) and (b(2) or b(3)),
+                    b(3) and (b(2) or (b(4) and b(5) and b(6))))[j])
+
+    cnf, pool = build(7, 6)
+    assumptions = [pool.id(('out', w, x)) *
+                   (1 if lean_witness(w, x) else -1)
+                   for w in range(6) for x in range(128)]
+    with Solver(name='cadical195', bootstrap_with=cnf.clauses) as solver:
+        assert solver.solve(assumptions=assumptions)
+        model = set(solver.get_model())
+    witnesses = [sum((int(pool.id(('out', w, x)) in model) << x)
+                     for x in range(128)) for w in range(6)]
+    assert check(witnesses, 7)[0]
+    witnesses[0] ^= 1 << 14
+    assert direct_fixable(witnesses[0], 7)
+    signatures = [sum(((v >> x) & 1) << w
+                      for w, v in enumerate(witnesses)) for x in range(128)]
+    collisions = [(x, y) for x in range(128) for y in range(x + 1, 128)
+                  if majority(x, 7) != majority(y, 7)
+                  and signatures[x] == signatures[y]]
+    assert collisions == [(14, 15)], collisions
+    ok, reason = check(witnesses, 7)
+    assert not ok and 'opposite pair (14, 15)' in reason, reason
     print(f"planted collision rejection PASS: {reason}", flush=True)
     for n, k, expected in ((7, 6, True), (5, 4, True), (5, 3, False)):
         result, _ = solve(n, k)

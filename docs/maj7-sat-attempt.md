@@ -19,11 +19,13 @@ sign, witness-order, or output-polarity representative is fixed.
 | Faces and essential witnesses | 51,660 | 283,039 | `3981e3c8aa99bf238411154ef25285c0e418ab44323de5a3d856becc384b20f1` |
 
 All hard controls passed: decision-list counts `2, 4, 14, 96, 1050` for
-`n = 0..4` matched the prior script (with direct subcube enumeration for
-`n = 1..4`); maj7/6 and maj5/4 returned SAT and passed the independent
+`n = 0..4` matched the prior script. For `n = 1..4`, the projected outputs of
+the SAT encoding also equal the direct subcube truth-table sets. Maj7/6 and
+maj5/4 returned SAT and passed the independent
 subcube and aggregator checker; maj5/3 returned UNSAT in 201,441 conflicts.
-The checker rejected a five-tuple containing three-bit parity as non-Fixable
-and an all-constant tuple at opposite-majority pair `(14, 15)`. A separate
+The checker rejected a five-tuple containing three-bit parity as non-Fixable.
+It also rejected a changed maj7/6 SAT tuple with exactly one opposite-majority
+collision, at `(14, 15)`. A separate
 15,444,941-byte binary DRAT certificate for maj5/3 was verified by
 `drat-trim` in 9.129 seconds.
 
@@ -32,7 +34,7 @@ and an all-constant tuple at opposite-majority pair `(14, 15)`. A separate
 | Base CaDiCaL 195 | 2h wall; last checkpoint 7,041s | 16,000,023 | 37,216,712 | 5,401,955,143 |
 | Base Kissat 4.0.4 | 6,829s CPU | 32,024,914 | 80,354,243 | 8,162,417,440 |
 | Base Kissat `--sat` | 5,431s CPU | 36,276,540 | 54,980,854 | 9,442,193,442 |
-| Face CaDiCaL 195 | last checkpoint 3,078s | 9,000,005 | 20,002,630 | 3,057,386,399 |
+| Face CaDiCaL 195 | last checkpoint 3,523s | 10,000,006 | 21,902,162 | 3,347,092,577 |
 | Face Kissat `--unsat` | 3,501s CPU | 13,361,964 | 53,749,367 | 3,188,969,188 |
 | Face Kissat `--sat` | 3,364s CPU | 24,404,112 | 37,600,823 | 6,186,174,823 |
 | Essential Kissat `--unsat` | 2,505s CPU | 5,371,315 | 28,984,870 | 15,647,740,470 |
