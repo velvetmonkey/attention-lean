@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Exact SAT model for k-witness strict majority; no symmetry assumptions.
+
+Each witness uses n ordered, distinct-variable decision-list rules.  A shorter
+list pads its unused rules with the default output, so this is precisely the
+at-most-n-rule class.  `fixable_iff_dl` proves the class equals Fixable.
+The arbitrary aggregator exists exactly when every opposite-target pair has
+different witness signatures.  No witness, variable, sign, or output symmetry
+breaking is used.  For maj7/5 only, two entailed constraints reuse the
+in-kernel kill ladder: `maj7_five_witness_sign_purity` gives a common first
+literal sign, and `maj7_no_shared_face_pair` gives distinct first variables.
+"""
+
+import argparse
+import json
+import shutil
+import time
+from itertools import product
+from pathlib import Path
+
+from pysat.card import CardEnc, EncType
+from pysat.formula import CNF, IDPool
+from pysat.solvers import Solver, pysolvers
+
+
+def majority(x, n):
+    return x.bit_count() > n // 2
+
+
+def direct_fixable(table, n):
+    """Literal transcription of ParityN.Fixable on all 3^n restrictions."""
+    for rho in product((-1, 0, 1), repeat=n):
+        cube = [x for x in range(1 << n)
+                if all(r == -1 or ((x >> i) & 1) == r
+                       for i, r in enumerate(rho))]
+        if not any(len({(table >> x) & 1 for x in cube
+                        if ((x >> i) & 1) == b}) == 1
+                   for i in range(n) for b in (0, 1)
+                   if rho[i] != 1 - b):
+            return False
+    return True
+
+
+def check(witnesses, n):
+    if len(witnesses) == 0:
+        return False, "empty witness tuple"
+    for i, table in enumerate(witnesses):
+        if not direct_fixable(table, n):
+            return False, f"witness {i} is not Fixable"
+    fibers = {}
+    for x in range(1 << n):
+        sig = sum(((w >> x) & 1) << i for i, w in enumerate(witnesses))
+        value = int(majority(x, n))
+        if sig in fibers and fibers[sig][0] != value:
+            return False, (f"separation fails at signature {sig}, "
+                           f"opposite pair ({fibers[sig][1]}, {x})")
+        fibers[sig] = (value, x)
+    aggregator = [fibers.get(sig, (0, None))[0]
+                  for sig in range(1 << len(witnesses))]
+    if any(aggregator[sum(((w >> x) & 1) << i
+                          for i, w in enumerate(witnesses))] != majority(x, n)
+           for x in range(1 << n)):
+        return False, "aggregator check failed"
+    return True, aggregator
+
+
+def add_equiv(cnf, a, b):
+    cnf.append([-a, b])
+    cnf.append([a, -b])
+
+
+def add_ite(cnf, out, cond, yes, no):
+    # yes and no can be literals; out = (cond ? yes : no).
+    cnf.extend([[-cond, -yes, out], [-cond, yes, -out],
+                [cond, -no, out], [cond, no, -out]])
+
+
+def build(n, k):
+    pool, cnf = IDPool(), CNF()
+    V = lambda *key: pool.id(key)
+    # Every rule selects one unused variable; thus the n rules form a
+    # permutation.  b and c are its tested bit and returned bit.
+    for w in range(k):
+        for s in range(n):
+            lits = [V('sel', w, s, i) for i in range(n)]
+            cnf.extend(CardEnc.equals(lits, 1, vpool=pool,
+                                      encoding=EncType.pairwise).clauses)
+        for i in range(n):
+            cnf.extend(CardEnc.equals([V('sel', w, s, i) for s in range(n)],
+                                      1, vpool=pool,
+                                      encoding=EncType.pairwise).clauses)
+        for x in range(1 << n):
+            add_equiv(cnf, V('out', w, x), V('val', w, 0, x))
+            add_equiv(cnf, V('val', w, n, x), V('default', w))
+            for s in range(n):
+                match = V('match', w, s, x)
+                bit, ret = V('bit', w, s), V('ret', w, s)
+                for i in range(n):
+                    sel = V('sel', w, s, i)
+                    # sel -> match == (bit == x_i).
+                    expected = bit if ((x >> i) & 1) else -bit
+                    cnf.extend([[-sel, -match, expected],
+                                [-sel, match, -expected]])
+                add_ite(cnf, V('val', w, s, x), match, ret,
+                        V('val', w, s + 1, x))
+    if (n, k) == (7, 5):
+        # Every first rule makes its literal's halfcube constant. These are
+        # necessary consequences of the named Lean theorems, not WLOG choices.
+        for w in range(1, k):
+            add_equiv(cnf, V('bit', w, 0), V('bit', 0, 0))
+        for i in range(n):
+            for w in range(k):
+                for v in range(w + 1, k):
+                    cnf.append([-V('sel', w, 0, i), -V('sel', v, 0, i)])
+    positives = [x for x in range(1 << n) if majority(x, n)]
+    negatives = [x for x in range(1 << n) if not majority(x, n)]
+    for x in positives:
+        for y in negatives:
+            diffs = []
+            for w in range(k):
+                a, b, d = V('out', w, x), V('out', w, y), V('diff', w, x, y)
+                cnf.extend([[-a, -b, -d], [a, b, -d],
+                            [a, -b, d], [-a, b, d]])
+                diffs.append(d)
+            cnf.append(diffs)
+    return cnf, pool
+
+
+def solve(n, k, solver_name='cadical195', proof=None, limit_seconds=None):
+    start = time.monotonic()
+    cnf, pool = build(n, k)
+    print(f"CNF n={n} k={k}: {pool.top} variables, {len(cnf.clauses)} clauses; "
+          f"encode {time.monotonic()-start:.1f}s", flush=True)
+    with Solver(name=solver_name, bootstrap_with=cnf.clauses,
+                with_proof=proof is not None) as solver:
+        if limit_seconds is None:
+            sat = solver.solve()
+        else:
+            while True:
+                solver.conf_budget(1_000_000)
+                sat = solver.solve_limited()
+                if sat is not None:
+                    break
+                elapsed = time.monotonic() - start
+                print(f"progress n={n} k={k}: {elapsed:.1f}s "
+                      f"{solver.accum_stats()}", flush=True)
+                if elapsed >= limit_seconds:
+                    print(f"TIMEOUT n={n} k={k}: {elapsed:.1f}s", flush=True)
+                    return None, solver.accum_stats()
+        stats = solver.accum_stats()
+        print(f"solve n={n} k={k}: {'SAT' if sat else 'UNSAT'} "
+              f"{time.monotonic()-start:.1f}s {stats}", flush=True)
+        if not sat:
+            if proof is not None:
+                # PySAT's get_proof() loads the entire certificate into RAM.
+                # Stream CaDiCaL's binary DRAT file instead.
+                backend = solver.solver
+                pysolvers.flushpr(backend.prfp)
+                backend.prfile.seek(0)
+                with open(proof, 'wb') as out:
+                    shutil.copyfileobj(backend.prfile, out)
+                print(f"proof {proof}: {Path(proof).stat().st_size} bytes",
+                      flush=True)
+            return False, stats
+        model = set(p for p in solver.get_model() if p > 0)
+    witnesses = [sum((int(pool.id(('out', w, x)) in model) << x)
+                     for x in range(1 << n)) for w in range(k)]
+    valid, result = check(witnesses, n)
+    if not valid:
+        raise AssertionError(f"independent checker rejects SAT model: {result}")
+    print(f"independent checker PASS: all {3**n} subcubes per witness, "
+          f"all {1<<n} aggregator points", flush=True)
+    return {'witnesses': [hex(v) for v in witnesses],
+            'aggregator': result, 'stats': stats}, stats
+
+
+def controls():
+    from maj7_witness_search import gen_fixable
+    counts = [len(layer) for layer in gen_fixable(4)]
+    assert counts == [2, 4, 14, 96, 1050], counts
+    for n in range(1, 5):
+        # Enumerate all truth tables independently from the subcube definition.
+        direct = sum(direct_fixable(f, n)
+                     for f in range(1 << (1 << n)))
+        assert direct == counts[n], (n, direct, counts[n])
+    print(f"Fixable counts PASS {counts}", flush=True)
+    # First planted tuple: parity on three coordinates is not Fixable.
+    parity = sum((((x & 7).bit_count() & 1) << x) for x in range(128))
+    ok, reason = check([parity] + [0] * 4, 7)
+    assert not ok and 'not Fixable' in reason
+    print(f"planted non-Fixable rejection PASS: {reason}", flush=True)
+    # Second planted tuple: all constants are Fixable but identify opposite
+    # majority points (in particular 0 and 127).
+    ok, reason = check([0] * 5, 7)
+    assert not ok and 'separation fails' in reason
+    print(f"planted collision rejection PASS: {reason}", flush=True)
+    for n, k, expected in ((7, 6, True), (5, 4, True), (5, 3, False)):
+        result, _ = solve(n, k)
+        assert bool(result) == expected, (n, k, result)
+        print(f"control maj{n}/{k} PASS", flush=True)
+
+
+def check_kissat_model(logfile):
+    lines = Path(logfile).read_text().splitlines()
+    if not any(line.startswith('s SATISFIABLE') for line in lines):
+        raise ValueError('Kissat log does not report SAT')
+    model = {int(word) for line in lines if line.startswith('v ')
+             for word in line.split()[1:] if int(word) > 0}
+    if not model:
+        raise ValueError('Kissat log has no model')
+    _, pool = build(7, 5)
+    witnesses = [sum((int(pool.id(('out', w, x)) in model) << x)
+                     for x in range(128)) for w in range(5)]
+    valid, aggregator = check(witnesses, 7)
+    if not valid:
+        raise AssertionError(f'Kissat model rejected: {aggregator}')
+    return {'witnesses': [hex(v) for v in witnesses],
+            'aggregator': aggregator}
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('--mode', choices=('controls', 'maj7', 'check-model'),
+                   required=True)
+    p.add_argument('--proof')
+    p.add_argument('--result')
+    p.add_argument('--cnf', help='write the exact DIMACS formula for DRAT checking')
+    p.add_argument('--limit-seconds', type=int, default=21600)
+    p.add_argument('--kissat-log')
+    args = p.parse_args()
+    if args.mode == 'controls':
+        controls()
+    elif args.mode == 'check-model':
+        if not args.kissat_log:
+            p.error('--check-model requires --kissat-log')
+        result = check_kissat_model(args.kissat_log)
+        if args.result:
+            Path(args.result).write_text(json.dumps(result, indent=2) + '\n')
+        print(json.dumps(result), flush=True)
+    else:
+        if args.cnf:
+            cnf, _ = build(7, 5)
+            cnf.to_file(args.cnf)
+        result, stats = solve(7, 5, proof=args.proof,
+                              limit_seconds=args.limit_seconds)
+        if args.result:
+            Path(args.result).write_text(json.dumps(
+                result if result is not None else
+                {'verdict': 'TIMEOUT', 'stats': stats}, indent=2) + '\n')
+        print(f"VERDICT {'TIMEOUT' if result is None else 'SAT' if result else 'UNSAT'}",
+              flush=True)
+
+
+if __name__ == '__main__':
+    main()
