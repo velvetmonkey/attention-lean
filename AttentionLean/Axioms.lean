@@ -2,7 +2,7 @@
   AttentionLean.Axioms — the build-gated axiom transcript.
 
   Every headline parity theorem must sit on {propext, Classical.choice,
-  Quot.sound} only — no sorryAx, no Lean.ofReduceBool. Each expected
+  Quot.sound} only — no sorryAx, no generated native_decide axioms. Each expected
   footprint is pinned with #guard_msgs, and the `axiom_check` executable is
   in the lake defaultTargets, so any axiom drift fails a bare `lake build`
   itself. Ported verbatim from the seal-host Test/Axioms.lean convention.
@@ -10,7 +10,7 @@
   EXPECTED-DIRTY, PINNED IN A COMPANION: the enumerated fixed-width lower
   bounds `parity3_requires_three_heads` (ParitySmall) and
   `parity4_requires_four_heads` (Parity4Main) are proved by `native_decide`,
-  so they carry `Lean.ofReduceBool` and `Lean.trustCompiler` BY DESIGN
+  so they carry generated `native_decide` axioms BY DESIGN
   (documented in README.md). They do NOT meet the clean-axiom bar this exe
   reports on. They ARE pinned, with their full expected footprint, in
   `AttentionLean/AxiomsDirty.lean` (a lib module built and hence gated by a

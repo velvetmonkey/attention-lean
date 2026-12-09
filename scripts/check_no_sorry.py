@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""CI gate: fail if any `sorry` survives outside comments.
+"""CI gate: fail if `sorry` or a new `axiom` survives outside comments.
 
 A bare  grep -rE '\\bsorry\\b' *.lean  false-fails on this repo: docstrings
 legitimately contain the prose "no `sorry`" / "no sorry" (and English "admit",
 which is why the guard never matched `admit` either). So this check strips
 Lean comments first — `--` line comments and nested `/- ... -/` block comments
-(including `/-- ... -/` docstrings) — and only then searches for the `sorry`
-token. String literals are preserved verbatim so comment markers inside them
+(including `/-- ... -/` docstrings) — and only then searches for `sorry` and
+`axiom` declarations. String literals are preserved verbatim so comment markers inside them
 don't desynchronise the scanner.
 
 Usage: check_no_sorry.py [path ...]   (default: AttentionLean/ AttentionLean.lean)
-Exit 0 = clean, 1 = sorry found (offenders printed as file:line).
+Exit 0 = clean, 1 = forbidden token found (offenders printed as file:line).
 """
 
 import re
@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 SORRY = re.compile(r"\bsorry\b")
+AXIOM = re.compile(r"^\s*(?:(?:private|protected)\s+)?axiom\b")
 
 
 def strip_comments(text: str) -> str:
@@ -83,13 +84,13 @@ def main() -> int:
     for f in lean_files(roots):
         stripped = strip_comments(f.read_text(encoding="utf-8"))
         for lineno, line in enumerate(stripped.splitlines(), 1):
-            if SORRY.search(line):
+            if SORRY.search(line) or AXIOM.search(line):
                 bad.append(f"{f}:{lineno}: {line.strip()}")
     if bad:
-        print("::error::sorry found outside comments:")
+        print("::error::sorry or axiom found outside comments:")
         print("\n".join(bad))
         return 1
-    print(f"no sorry outside comments ({len(list(lean_files(roots)))} files checked)")
+    print(f"no sorry or axiom outside comments ({len(list(lean_files(roots)))} files checked)")
     return 0
 
 

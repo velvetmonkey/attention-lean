@@ -21,11 +21,24 @@ For `n = 2`, the argmax selects position 0 when score 0 ≥ score 1, else positi
 -/
 theorem argmaxScore_two (scores : Fin 2 → ℝ) :
     argmaxScore scores = if scores 0 ≥ scores 1 then (0 : Fin 2) else 1 := by
-  split_ifs <;> simp_all +decide [argmaxScore];
-  · refine' le_antisymm _ _ <;> simp +decide [ *, Finset.min' ];
-    exact le_antisymm ( Finset.le_sup' ( fun x => scores x ) ( Finset.mem_univ 0 ) ) ( Finset.sup'_le _ _ fun x hx => by fin_cases x <;> aesop );
-  · refine' le_antisymm _ _ <;> simp_all +decide [ Fin.univ_succ ];
-    exact Finset.min'_le _ _ ( by simp +decide [ *, max_eq_right_of_lt ] )
+  classical
+  by_cases h : scores 1 ≤ scores 0
+  · simp only [argmaxScore, Fin.univ_succ, sup'_insert, sup'_singleton,
+      max_eq_left h, ge_iff_le, h, ↓reduceIte]
+    apply le_antisymm
+    · exact Finset.min'_le _ _ (by simp [h])
+    · exact Fin.zero_le _
+  · have h' : scores 0 < scores 1 := lt_of_not_ge h
+    simp only [argmaxScore, Fin.univ_succ, sup'_insert, sup'_singleton,
+      max_eq_right (le_of_lt h'), ge_iff_le, h, ↓reduceIte]
+    apply le_antisymm
+    · exact Finset.min'_le _ _ (by simp [le_of_lt h'])
+    · apply Finset.le_min'
+      intro x hx
+      fin_cases x
+      · simp at hx
+        exact (h hx).elim
+      · simp
 
 /-- The `headOutput` for `n = 2`, fully unfolded. -/
 theorem headOutput_two (head : HardAttentionHead 2 d) (x : Fin 2 → Bool) :
@@ -33,6 +46,7 @@ theorem headOutput_two (head : HardAttentionHead 2 d) (x : Fin 2 → Bool) :
       let w := if scoreVal head 0 (x 0) ≥ scoreVal head 1 (x 1) then (0 : Fin 2) else 1
       if head.readout_w * readVal head w (x w) + head.readout_b > 0 then true else false := by
   simp only [headOutput, attentionScore_eq_scoreVal, argmaxScore_two]
+  rfl
 
 /-
 Every `Fin 2 → Bool` is one of four cases.

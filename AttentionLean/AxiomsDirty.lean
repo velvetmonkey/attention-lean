@@ -3,8 +3,8 @@
 
   Companion to AttentionLean.Axioms. The enumerated fixed-width lower bounds
   `parity3_requires_three_heads` (ParitySmall) and `parity4_requires_four_heads`
-  (Parity4Main) are proved by `native_decide`, so they carry
-  `Lean.ofReduceBool` and `Lean.trustCompiler` BY DESIGN (documented in
+  (Parity4Main) are proved by `native_decide`, so they carry generated
+  `native_decide` axioms BY DESIGN (documented in
   README.md). They do NOT meet the clean-axiom bar that AttentionLean.Axioms
   enforces; the general theorem `parityN_requires_N_heads` subsumes their
   content at the clean tier.
@@ -23,17 +23,28 @@ import AttentionLean.Parity4Main
 /--
 info: 'parity3_requires_three_heads' depends on axioms: [propext,
  Classical.choice,
- Lean.ofReduceBool,
- Lean.trustCompiler,
- Quot.sound]
+ Quot.sound,
+ cOutput_in_achievable._native.native_decide.ax_1_1,
+ collision_exists_3._native.native_decide.ax_1_1,
+ collision_exists_3._native.native_decide.ax_1_4,
+ every_pair_has_collision_3._native.native_decide.ax_1_1]
 -/
 #guard_msgs in #print axioms parity3_requires_three_heads
 
 /--
 info: 'parity4_requires_four_heads' depends on axioms: [propext,
  Classical.choice,
- Lean.ofReduceBool,
- Lean.trustCompiler,
- Quot.sound]
+ Quot.sound,
+ achieve_batch_r3_ff._native.native_decide.ax_1_1,
+ achieve_batch_r3_ft._native.native_decide.ax_1_1,
+ achieve_batch_r3_tf._native.native_decide.ax_1_1,
+ achieve_batch_r3_tt._native.native_decide.ax_1_1,
+ inAch4_sound_raw._native.native_decide.ax_1_1,
+ sum16_testBit._native.native_decide.ax_1_1,
+ triple_quarter1._native.native_decide.ax_1_1,
+ triple_quarter2._native.native_decide.ax_1_1,
+ triple_quarter3._native.native_decide.ax_1_1,
+ triple_quarter4._native.native_decide.ax_1_1,
+ achievable4Raw_split4._native.native_decide.ax_1_1✝]
 -/
 #guard_msgs in #print axioms parity4_requires_four_heads

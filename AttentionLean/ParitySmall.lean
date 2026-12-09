@@ -8,6 +8,7 @@ import AttentionLean.Compute
 import AttentionLean.Parity4Triple
 import AttentionLean.Parity4Achieve
 import Mathlib
+import Lean.LibrarySuggestions.Default
 
 open Finset Classical
 
@@ -81,8 +82,15 @@ theorem argmaxScore_three (scores : Fin 3 → ℝ) :
       else if scores 1 ≥ scores 2 then 1
       else 2 := by
         split_ifs <;> simp_all +decide [argmaxScore];
-        · refine' le_antisymm _ _ <;> simp +decide [Finset.min', *];
-          exact le_antisymm (Finset.le_sup' _ (Finset.mem_univ _)) (Finset.sup'_le _ _ fun i _ => by fin_cases i <;> linarith!);
+        · apply le_antisymm
+          · apply Finset.min'_le
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+            apply le_antisymm
+            · exact Finset.le_sup' _ (Finset.mem_univ 0)
+            · apply Finset.sup'_le
+              intro i hi
+              fin_cases i <;> simp_all
+          · exact Fin.zero_le _
         · refine' le_antisymm _ _ <;> simp_all +decide [Fin.univ_succ];
           · simp +decide [Finset.min', Finset.mem_filter];
             cases max_cases (scores 0) (scores 1) <;> aesop;
@@ -100,6 +108,7 @@ theorem headOutput_three (head : HardAttentionHead 3 d) (x : Fin 3 → Bool) :
                else if s1 ≥ s2 then 1 else 2
       if head.readout_w * readVal head w (x w) + head.readout_b > 0 then true else false := by
   simp only [headOutput, attentionScore_eq_scoreVal, argmaxScore_three]
+  rfl
 
 theorem headOutput_stable (head : HardAttentionHead 3 d)
     (x y : Fin 3 → Bool) (j : Fin 3)
@@ -215,8 +224,15 @@ theorem argmaxScore_four (scores : Fin 4 → ℝ) :
       else if scores 2 ≥ scores 3 then 2
       else 3 := by
         split_ifs <;> simp_all +decide [ argmaxScore ];
-        · refine' le_antisymm _ _ <;> simp +decide [ Finset.min', * ];
-          exact le_antisymm ( Finset.le_sup' _ ( Finset.mem_univ _ ) ) ( Finset.sup'_le _ _ fun i _ => by fin_cases i <;> linarith! );
+        · apply le_antisymm
+          · apply Finset.min'_le
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+            apply le_antisymm
+            · exact Finset.le_sup' _ (Finset.mem_univ 0)
+            · apply Finset.sup'_le
+              intro i hi
+              fin_cases i <;> simp_all
+          · exact Fin.zero_le _
         · refine' le_antisymm _ _ <;> simp_all +decide [ Finset.min', Finset.mem_filter ];
           · simp +decide [ Fin.univ_succ ];
             grind;
@@ -240,6 +256,7 @@ theorem headOutput_four (head : HardAttentionHead 4 d) (x : Fin 4 → Bool) :
                else if s2 ≥ s3 then 2 else 3
       if head.readout_w * readVal head w (x w) + head.readout_b > 0 then true else false := by
   simp only [headOutput, attentionScore_eq_scoreVal, argmaxScore_four]
+  rfl
 
 /-- Encode Fin 4 → Bool as Fin 16. -/
 def encodeFin4Bool (x : Fin 4 → Bool) : Fin 16 :=
