@@ -3,6 +3,7 @@
 Date: 2026-07-04
 Branch: `scope/softmax-margin`
 Mathlib pin: Lean/mathlib `v4.28.0`
+Historical scoping note: the pin and inventory below describe the archived v4.28.0 snapshot; the current checkout uses v4.36.0.
 
 ## Verdict
 

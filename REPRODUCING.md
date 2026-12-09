@@ -4,8 +4,8 @@ Everything below is deterministic: kernel-checked Lean plus exhaustive Python se
 
 ## Toolchain
 
-- Lean 4, pinned by `lean-toolchain` (elan installs it automatically): `leanprover/lean4:v4.28.0`
-- Mathlib `v4.28.0` (pinned in `lake-manifest.json`)
+- Lean 4, pinned by `lean-toolchain` (elan installs it automatically): `leanprover/lean4:v4.36.0`
+- Mathlib `v4.36.0` (pinned in `lake-manifest.json`)
 - Python 3 (stdlib only) for the guard and the independent cross-check scripts
 
 ## Build and verify
@@ -15,22 +15,40 @@ Everything below is deterministic: kernel-checked Lean plus exhaustive Python se
 lake exe cache get                  # fetch the Mathlib build cache (without it, Mathlib builds from source — hours)
 lake build                          # builds the library AND the axiom transcripts (defaultTargets)
 lake exe axiom_check                # replays the pinned axiom footprint of every headline theorem
-python3 scripts/check_no_sorry.py   # comment-aware guard: no `sorry` outside comments
+python3 scripts/check_no_sorry.py   # comment-aware guard: no `sorry` or new `axiom` outside comments
 ```
 
-`lake build` compiles `AttentionLean/Axioms.lean` (clean tier: 111 `#guard_msgs` pins, each declaration on exactly `propext, Classical.choice, Quot.sound`) and `AttentionLean/AxiomsDirty.lean` (the two enumerated `native_decide` results, pinned WITH their `Lean.ofReduceBool` / `Lean.trustCompiler` footprint). Any axiom drift fails the build itself.
-
-Expected tail of a successful run:
+`lake build` compiles `AttentionLean/Axioms.lean` (clean tier: 120 `#guard_msgs` footprint pins, allowing only the expected subset of `propext`, `Classical.choice`, and `Quot.sound` for each declaration) and `AttentionLean/AxiomsDirty.lean` (two enumerated `native_decide` results, pinned with the generated axioms below). The first four belong to `parity3_requires_three_heads`; the remaining eleven belong to `parity4_requires_four_heads`. Any footprint drift in these pinned declarations fails the build itself.
 
 ```text
-Build completed successfully (16100 jobs).
+cOutput_in_achievable._native.native_decide.ax_1_1
+collision_exists_3._native.native_decide.ax_1_1
+collision_exists_3._native.native_decide.ax_1_4
+every_pair_has_collision_3._native.native_decide.ax_1_1
+achieve_batch_r3_ff._native.native_decide.ax_1_1
+achieve_batch_r3_ft._native.native_decide.ax_1_1
+achieve_batch_r3_tf._native.native_decide.ax_1_1
+achieve_batch_r3_tt._native.native_decide.ax_1_1
+inAch4_sound_raw._native.native_decide.ax_1_1
+sum16_testBit._native.native_decide.ax_1_1
+triple_quarter1._native.native_decide.ax_1_1
+triple_quarter2._native.native_decide.ax_1_1
+triple_quarter3._native.native_decide.ax_1_1
+triple_quarter4._native.native_decide.ax_1_1
+achievable4Raw_split4._native.native_decide.ax_1_1✝
+```
+
+Example tail of a successful run (Lake job count varies):
+
+```text
+Build completed successfully (27388 jobs).
 $ lake exe axiom_check
 axiom gate passed: all checks pinned by #guard_msgs at compile time
 $ python3 scripts/check_no_sorry.py
-no sorry outside comments (43 files checked)
+no sorry or axiom outside comments (47 files checked)
 ```
 
-Measured times (8-core / 15 GiB Linux VPS):
+Historical measured times on the archived v4.28.0 snapshot (8-core / 15 GiB Linux VPS); v4.36.0 timings may differ:
 
 | Step | Time |
 |---|---|
@@ -64,4 +82,4 @@ case3 matched bad triples: sigma=1: 0  sigma=0: 0
 
 ## Archived version
 
-Zenodo: version DOI [10.5281/zenodo.21298767](https://doi.org/10.5281/zenodo.21298767) (v5, the hard-and-soft re-headline; concept DOI [10.5281/zenodo.21188380](https://doi.org/10.5281/zenodo.21188380) always resolves to the latest). The archived deposit corresponds to commit `f8dc423`. The paper source is `paper.md`; build the PDF with `bash build-pdf.sh` (pandoc + tectonic + JuliaMono).
+Zenodo: version DOI [10.5281/zenodo.21298767](https://doi.org/10.5281/zenodo.21298767) (v5, the hard-and-soft re-headline; concept DOI [10.5281/zenodo.21188380](https://doi.org/10.5281/zenodo.21188380) always resolves to the latest). The archived deposit corresponds to commit `f8dc423` and Lean/Mathlib v4.28.0. The paper source is `paper.md`; its version-specific claims describe that archived snapshot. The current checkout uses v4.36.0. Build the PDF with `bash build-pdf.sh` (pandoc + tectonic + JuliaMono).

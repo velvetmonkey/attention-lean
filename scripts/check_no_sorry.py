@@ -18,7 +18,13 @@ import sys
 from pathlib import Path
 
 SORRY = re.compile(r"\bsorry\b")
-AXIOM = re.compile(r"^\s*(?:(?:private|protected)\s+)?axiom\b")
+# Attributes and declaration modifiers can precede `axiom`, including on
+# separate lines. Match the declaration position after comments are stripped.
+AXIOM = re.compile(
+    r"^[ \t]*(?:(?:@\[[^\]\n]*\]|private|protected|noncomputable|unsafe|partial)\s+)*"
+    r"(?P<axiom>axiom)\b",
+    re.MULTILINE,
+)
 
 
 def strip_comments(text: str) -> str:
@@ -83,8 +89,13 @@ def main() -> int:
     bad = []
     for f in lean_files(roots):
         stripped = strip_comments(f.read_text(encoding="utf-8"))
-        for lineno, line in enumerate(stripped.splitlines(), 1):
-            if SORRY.search(line) or AXIOM.search(line):
+        lines = stripped.splitlines()
+        axiom_lines = {
+            stripped.count("\n", 0, match.start("axiom")) + 1
+            for match in AXIOM.finditer(stripped)
+        }
+        for lineno, line in enumerate(lines, 1):
+            if SORRY.search(line) or lineno in axiom_lines:
                 bad.append(f"{f}:{lineno}: {line.strip()}")
     if bad:
         print("::error::sorry or axiom found outside comments:")
