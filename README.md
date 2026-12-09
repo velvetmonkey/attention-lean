@@ -243,10 +243,10 @@ A bare `lake build` also runs the `axiom_check` target, so any axiom drift (a `s
 
 ```bash
 lake exe axiom_check                # pinned axiom footprint of every headline theorem
-python3 scripts/check_no_sorry.py   # no `sorry` or new `axiom` outside comments
+python3 scripts/check_no_sorry.py   # rejects `sorry` and `axiom` declarations outside comments and strings
 ```
 
-No proof uses `sorry` or `admit`. (A bare `rg "sorry|admit"` shows only prose hits in docstrings — "no sorry", "admit a restriction" — which is why the guard strips Lean comments before matching; it runs in CI.) See [REPRODUCING.md](REPRODUCING.md) for the full build-and-verify walkthrough with expected outputs and timings.
+No proof uses `sorry` or `admit`. (A bare `rg "sorry|admit"` shows only prose hits in docstrings — "no sorry", "admit a restriction" — which is why the guard masks Lean comments and strings before matching; it runs in CI.) See [REPRODUCING.md](REPRODUCING.md) for the full build-and-verify walkthrough with expected outputs and timings.
 
 ## Independent cross-checks (exhaustive search)
 

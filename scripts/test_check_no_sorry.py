@@ -29,6 +29,21 @@ class SourceGateTests(unittest.TestCase):
     def test_attributed_axiom(self) -> None:
         self.check_source("@[simp] axiom bad : False\n", 1)
 
+    def test_attributed_axiom_without_space(self) -> None:
+        self.check_source("@[simp]axiom bad : False\n", 1)
+
+    def test_nonrec_axiom(self) -> None:
+        self.check_source("nonrec axiom bad : False\n", 1)
+
+    def test_multiline_attribute_axiom(self) -> None:
+        self.check_source("@[\n  simp] axiom bad : True\n", 2)
+
+    def test_bare_axiom(self) -> None:
+        self.check_source("axiom bad : False\n", 1)
+
+    def test_sorry(self) -> None:
+        self.check_source("theorem bad : True := by sorry\n", 1)
+
     def test_unsafe_axiom(self) -> None:
         self.check_source("unsafe axiom bad : False\n", 1)
 
@@ -40,6 +55,12 @@ class SourceGateTests(unittest.TestCase):
 
     def test_comments_remain_ignored(self) -> None:
         self.check_source("/- @[simp] axiom hidden : False -/\n-- unsafe axiom hidden : False\n")
+
+    def test_strings_remain_ignored(self) -> None:
+        self.check_source('def message := "sorry -- /-\naxiom hidden : False"\n')
+
+    def test_axiom_after_string_with_comment_markers(self) -> None:
+        self.check_source('def message := "sorry \\" -- /-"\naxiom bad : False\n', 2)
 
 
 if __name__ == "__main__":

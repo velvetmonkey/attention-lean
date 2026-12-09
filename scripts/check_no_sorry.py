@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""CI gate: fail if `sorry` or a new `axiom` survives outside comments.
+"""CI gate: fail if `sorry` or a new `axiom` survives outside comments and strings.
 
 A bare  grep -rE '\\bsorry\\b' *.lean  false-fails on this repo: docstrings
 legitimately contain the prose "no `sorry`" / "no sorry" (and English "admit",
-which is why the guard never matched `admit` either). So this check strips
-Lean comments first — `--` line comments and nested `/- ... -/` block comments
-(including `/-- ... -/` docstrings) — and only then searches for `sorry` and
-`axiom` declarations. String literals are preserved verbatim so comment markers inside them
-don't desynchronise the scanner.
+which is why the guard never matched `admit` either). This check masks Lean
+comments — `--` line comments and nested `/- ... -/` block comments
+(including `/-- ... -/` docstrings) — before searching for `sorry` and
+`axiom` declarations. String literals are masked without treating comment
+markers inside them as comments.
 
 Usage: check_no_sorry.py [path ...]   (default: AttentionLean/ AttentionLean.lean)
 Exit 0 = clean, 1 = forbidden token found (offenders printed as file:line).
@@ -19,16 +19,16 @@ from pathlib import Path
 
 SORRY = re.compile(r"\bsorry\b")
 # Attributes and declaration modifiers can precede `axiom`, including on
-# separate lines. Match the declaration position after comments are stripped.
+# separate lines. Match the declaration position after comments and strings are masked.
 AXIOM = re.compile(
-    r"^[ \t]*(?:(?:@\[[^\]\n]*\]|private|protected|noncomputable|unsafe|partial)\s+)*"
+    r"^[ \t]*(?:(?:@\[[^\]]*\]|(?:private|protected|noncomputable|unsafe|partial|nonrec)\b)\s*)*"
     r"(?P<axiom>axiom)\b",
     re.MULTILINE,
 )
 
 
-def strip_comments(text: str) -> str:
-    """Remove Lean comments, preserving newlines (line numbers survive)."""
+def mask_comments_and_strings(text: str) -> str:
+    """Mask Lean comments and strings, preserving newlines and line numbers."""
     out = []
     i, n = 0, len(text)
     depth = 0  # block-comment nesting
@@ -48,9 +48,9 @@ def strip_comments(text: str) -> str:
             continue
         c = text[i]
         if in_string:
-            out.append(c)
+            out.append("\n" if c == "\n" else " ")
             if c == "\\" and i + 1 < n:
-                out.append(text[i + 1])
+                out.append("\n" if text[i + 1] == "\n" else " ")
                 i += 2
                 continue
             if c == '"':
@@ -59,7 +59,7 @@ def strip_comments(text: str) -> str:
             continue
         if c == '"':
             in_string = True
-            out.append(c)
+            out.append(" ")
             i += 1
             continue
         if text.startswith("/-", i):
@@ -88,7 +88,7 @@ def main() -> int:
     roots = sys.argv[1:] or ["AttentionLean", "AttentionLean.lean"]
     bad = []
     for f in lean_files(roots):
-        stripped = strip_comments(f.read_text(encoding="utf-8"))
+        stripped = mask_comments_and_strings(f.read_text(encoding="utf-8"))
         lines = stripped.splitlines()
         axiom_lines = {
             stripped.count("\n", 0, match.start("axiom")) + 1
@@ -98,10 +98,10 @@ def main() -> int:
             if SORRY.search(line) or lineno in axiom_lines:
                 bad.append(f"{f}:{lineno}: {line.strip()}")
     if bad:
-        print("::error::sorry or axiom found outside comments:")
+        print("::error::sorry or axiom found outside comments and strings:")
         print("\n".join(bad))
         return 1
-    print(f"no sorry or axiom outside comments ({len(list(lean_files(roots)))} files checked)")
+    print(f"no sorry or axiom outside comments and strings ({len(list(lean_files(roots)))} files checked)")
     return 0
 
 
