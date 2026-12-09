@@ -109,6 +109,15 @@ class SourceGateTests(unittest.TestCase):
     def test_interpolation_with_nested_string(self) -> None:
         self.check_source('def s := s!"{"/-"}"\naxiom bad : False\n', 2)
 
+    def test_format_interpolation_sorry(self) -> None:
+        self.check_source('def s : Std.Format := f!"{(sorry : Nat)}"\n', 1)
+
+    def test_spaced_string_interpolation_sorry(self) -> None:
+        self.check_source('def s := s! "{(sorry : Nat)}"\n', 1)
+
+    def test_nested_interpolation_before_axiom(self) -> None:
+        self.check_source('def s := s!"{s!"{"/-"}"}"\naxiom ax : False\n', 2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -31,14 +31,20 @@ def mask_literal(text: str, start: int, end: int) -> str:
     return "".join("\n" if c == "\n" else " " for c in text[start:end])
 
 
-def mask_comments_and_strings(text: str) -> str:
-    """Mask Lean comments and strings, preserving newlines and line numbers."""
+def mask_comments_and_strings(text: str, interpolate: bool = True) -> str:
+    """Mask comments and literals, preserving newlines and line numbers.
+
+    Braces in any ordinary string are treated as possible interpolation. This
+    deliberately errs toward reporting a token when the string syntax is
+    uncertain. The opaque-string pass in main guards against a mistaken
+    interpolation hiding later source behind a fake comment.
+    """
     out = []
     i, n = 0, len(text)
     depth = 0  # block-comment nesting
-    in_string = False
-    interpolated_string = False
-    interpolation_depth = 0
+    # Each string or interpolation retains its parent context, so a nested
+    # string's closing quote cannot close the outer interpolation.
+    contexts = []  # "string" or an interpolation brace depth (int)
     while i < n:
         if depth > 0:
             if text.startswith("/-", i):
@@ -53,19 +59,16 @@ def mask_comments_and_strings(text: str) -> str:
                 i += 1
             continue
         c = text[i]
-        if in_string:
+        if contexts and contexts[-1] == "string":
             out.append("\n" if c == "\n" else " ")
             if c == "\\" and i + 1 < n:
                 out.append("\n" if text[i + 1] == "\n" else " ")
                 i += 2
                 continue
             if c == '"':
-                in_string = False
-                if interpolation_depth == 0:
-                    interpolated_string = False
-            elif c == "{" and interpolated_string and interpolation_depth == 0:
-                interpolation_depth = 1
-                in_string = False
+                contexts.pop()
+            elif c == "{" and interpolate:
+                contexts.append(1)
             i += 1
             continue
         # A quote inside a character or raw string is not an ordinary string
@@ -86,19 +89,17 @@ def mask_comments_and_strings(text: str) -> str:
                 i = end
                 continue
         if c == '"':
-            in_string = True
-            if interpolation_depth == 0:
-                interpolated_string = text[max(0, i - 2):i] == "s!"
+            contexts.append("string")
             out.append(" ")
             i += 1
             continue
-        if interpolation_depth:
+        if contexts:
             if c == "{":
-                interpolation_depth += 1
+                contexts[-1] += 1
             elif c == "}":
-                interpolation_depth -= 1
-                if interpolation_depth == 0:
-                    in_string = True
+                contexts[-1] -= 1
+                if contexts[-1] == 0:
+                    contexts.pop()
             if c in "{}":
                 out.append(c)
                 i += 1
@@ -131,15 +132,20 @@ def main() -> int:
     roots = sys.argv[1:] or ["AttentionLean", "AttentionLean.lean"]
     bad = []
     for f in lean_files(roots):
-        stripped = mask_comments_and_strings(f.read_text(encoding="utf-8"))
-        lines = stripped.splitlines()
-        axiom_lines = {
-            stripped.count("\n", 0, match.start("axiom")) + 1
-            for match in AXIOM.finditer(stripped)
-        }
-        for lineno, line in enumerate(lines, 1):
-            if SORRY.search(line) or lineno in axiom_lines:
-                bad.append(f"{f}:{lineno}: {line.strip()}")
+        source = f.read_text(encoding="utf-8")
+        views = (mask_comments_and_strings(source), mask_comments_and_strings(source, False))
+        offenders = {}
+        for stripped in views:
+            lines = stripped.splitlines()
+            axiom_lines = {
+                stripped.count("\n", 0, match.start("axiom")) + 1
+                for match in AXIOM.finditer(stripped)
+            }
+            for lineno, line in enumerate(lines, 1):
+                if SORRY.search(line) or lineno in axiom_lines:
+                    offenders.setdefault(lineno, line.strip())
+        for lineno, line in sorted(offenders.items()):
+            bad.append(f"{f}:{lineno}: {line}")
     if bad:
         print("::error::sorry or axiom found outside comments and strings:")
         print("\n".join(bad))
