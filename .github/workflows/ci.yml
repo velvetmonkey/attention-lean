@@ -20,7 +20,7 @@ concurrency:
 # is CANCELLED, which skips post steps — so the plain actions/cache post-step
 # save never ran and the cache never seeded (every historical run was cold).
 # Three mechanisms fix that:
-#   1. The build job's cache key ends in the unique run id, and the save step
+#   1. The build job's cache key ends in the run id and attempt, and the save step
 #      runs with `if: always()` — so even a FAILED build persists its partial
 #      .lake/build, and the next run resumes from it via restore-keys
 #      (incremental convergence instead of Sisyphus).
@@ -53,8 +53,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .lake/build
-          key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}
+          key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}-
             lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-
             lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-
 
@@ -112,7 +113,7 @@ jobs:
   # One build per module — fast failure localisation. fail-fast: false so a
   # single broken module does not mask the others.
   # Cache CONSUMER: waits for the build gate (needs: build) and restores the
-  # .lake/build it saved this run (exact run-id key), so each job compiles
+  # .lake/build it saved this attempt (exact run-attempt key), so each job compiles
   # only its own module delta. This serializes the matrix behind the full
   # build — wall-clock goes up, but total runner minutes drop sharply (no
   # 43-way redundant subtree rebuild).
@@ -142,8 +143,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .lake/build
-          key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}
+          key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}-
             lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-
             lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-
 
