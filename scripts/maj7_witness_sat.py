@@ -143,7 +143,7 @@ def build(n, k, strong_purity=False, essential=False, separation=True):
                                 cnf.append([-V(f'face{c}', v, i, b), -one])
     positives = [x for x in range(1 << n) if majority(x, n)]
     negatives = [x for x in range(1 << n) if not majority(x, n)]
-    for x in (positives if separation else ()):
+    for x in (positives if separation or essential else ()):
         for y in negatives:
             diffs = []
             for w in range(k):
@@ -151,7 +151,8 @@ def build(n, k, strong_purity=False, essential=False, separation=True):
                 cnf.extend([[-a, -b, -d], [a, b, -d],
                             [a, -b, d], [-a, b, d]])
                 diffs.append(d)
-            cnf.append(diffs)
+            if separation:
+                cnf.append(diffs)
     if essential:
         if (n, k) != (7, 5):
             raise ValueError('essential witness clauses are proved only for maj7/5')
@@ -289,6 +290,39 @@ def controls():
         print(f"control maj{n}/{k} PASS", flush=True)
 
 
+def strong_control():
+    """Exercise the maj7/5-only clauses on a known satisfiable tuple.
+
+    Separation is omitted because maj7/5 is the open problem. Each witness
+    computes x_i OR (x_5 AND x_6), for i=0..4. It has a distinct positive
+    constant face and a pair separated by that witness alone.
+    """
+    cnf, pool = build(7, 5, strong_purity=True, essential=True,
+                      separation=False)
+    V = lambda *key: pool.id(key)
+    clauses = {tuple(c) for c in cnf.clauses}
+    # These are generated only by the optional strong and essential blocks.
+    assert [-V('bit', 0, 0), -V('face0', 0, 0, 0)] in cnf.clauses, 'strong purity missing'
+    unique = [V('unique', 0, x, y)
+              for x in range(128) if majority(x, 7)
+              for y in range(128) if not majority(y, 7)]
+    assert tuple(unique) in clauses, 'essential witness condition missing'
+    assumptions = []
+    for w in range(5):
+        order = [w, 5, 6] + [i for i in range(7) if i not in (w, 5, 6)]
+        for s, i in enumerate(order):
+            assumptions.append(V('sel', w, s, i))
+            assumptions.append(V('bit', w, s) * (1 if s != 1 else -1))
+            assumptions.append(V('ret', w, s) * (1 if s in (0, 2) else -1))
+        assumptions.append(-V('default', w))
+        for x in range(128):
+            value = ((x >> w) & 1) or (((x >> 5) & 1) and ((x >> 6) & 1))
+            assumptions.append(V('out', w, x) * (1 if value else -1))
+    with Solver(name='cadical195', bootstrap_with=cnf.clauses) as solver:
+        assert solver.solve(assumptions=assumptions), 'positive maj7/5 tuple rejected'
+    print('strong and essential maj7/5 positive control PASS', flush=True)
+
+
 def check_kissat_model(logfile, strong_purity=False, essential=False):
     lines = Path(logfile).read_text().splitlines()
     if not any(line.startswith('s SATISFIABLE') for line in lines):
@@ -310,7 +344,8 @@ def check_kissat_model(logfile, strong_purity=False, essential=False):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--mode', choices=('controls', 'maj7', 'check-model'),
+    p.add_argument('--mode', choices=('controls', 'strong-control', 'maj7',
+                                      'maj5-control', 'check-model'),
                    required=True)
     p.add_argument('--proof')
     p.add_argument('--result')
@@ -322,6 +357,15 @@ def main():
     args = p.parse_args()
     if args.mode == 'controls':
         controls()
+        strong_control()
+    elif args.mode == 'strong-control':
+        strong_control()
+    elif args.mode == 'maj5-control':
+        if not args.cnf:
+            p.error('--mode maj5-control requires --cnf')
+        cnf, _ = build(5, 3)
+        cnf.to_file(args.cnf)
+        print(f'maj5/3 CNF: {len(cnf.clauses)} clauses at {args.cnf}', flush=True)
     elif args.mode == 'check-model':
         if not args.kissat_log:
             p.error('--check-model requires --kissat-log')

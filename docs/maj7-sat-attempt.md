@@ -1,7 +1,8 @@
 # maj7 five-witness SAT attempt (2026-12-08)
 
-**Result: open.** Seven single-core solver runs were stopped at a two-hour
-assessment without SAT or UNSAT. The six-hour ceiling was not exhausted; all
+**Result: open.** Seven single-core solver runs were stopped without SAT or
+UNSAT. The face and essential-witness runs lasted 42 to 59 CPU-minutes; the
+base runs lasted up to about two hours. The six-hour ceiling was not exhausted; all
 solvers were still exploring when interrupted. No maj7 certificate was
 completed, and the Lean bracket `[5, 6]` is unchanged.
 
@@ -27,7 +28,19 @@ The checker rejected a five-tuple containing three-bit parity as non-Fixable.
 It also rejected a changed maj7/6 SAT tuple with exactly one opposite-majority
 collision, at `(14, 15)`. A separate
 15,444,941-byte binary DRAT certificate for maj5/3 was verified by
-`drat-trim` in 9.129 seconds.
+`drat-trim` in 9.129 seconds. Regenerate its exact 2,028-variable,
+10,762-clause CNF with:
+
+```sh
+python3 scripts/maj7_witness_sat.py --mode maj5-control --cnf maj5-control.cnf
+sha256sum maj5-control.cnf
+```
+
+The CNF SHA-256 is `0f65f55bef0cad6bb6d917fb9cbbf92a8376d33bb064ccb3441e9be49a177d18`.
+The maj7/5-only strong face and essential-witness clauses also have a positive
+control: five witnesses computing `x_i OR (x_5 AND x_6)` for `i = 0..4`
+satisfy both families with global separation omitted. Removing either family
+causes `--mode strong-control` to fail; the full `--mode controls` runs it.
 
 | Run | Wall/CPU time | Conflicts | Decisions | Propagations |
 | --- | ---: | ---: | ---: | ---: |
