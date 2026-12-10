@@ -291,7 +291,7 @@ def controls():
 
 
 def strong_control():
-    """Exercise the maj7/5-only clauses on a known satisfiable tuple.
+    """Exercise the maj7/5-only clauses on positive and negative tuples.
 
     Separation is omitted because maj7/5 is the open problem. Each witness
     computes x_i OR (x_5 AND x_6), for i=0..4. It has a distinct positive
@@ -300,13 +300,6 @@ def strong_control():
     cnf, pool = build(7, 5, strong_purity=True, essential=True,
                       separation=False)
     V = lambda *key: pool.id(key)
-    clauses = {tuple(c) for c in cnf.clauses}
-    # These are generated only by the optional strong and essential blocks.
-    assert [-V('bit', 0, 0), -V('face0', 0, 0, 0)] in cnf.clauses, 'strong purity missing'
-    unique = [V('unique', 0, x, y)
-              for x in range(128) if majority(x, 7)
-              for y in range(128) if not majority(y, 7)]
-    assert tuple(unique) in clauses, 'essential witness condition missing'
     assumptions = []
     for w in range(5):
         order = [w, 5, 6] + [i for i in range(7) if i not in (w, 5, 6)]
@@ -321,6 +314,38 @@ def strong_control():
     with Solver(name='cadical195', bootstrap_with=cnf.clauses) as solver:
         assert solver.solve(assumptions=assumptions), 'positive maj7/5 tuple rejected'
     print('strong and essential maj7/5 positive control PASS', flush=True)
+
+    def table(f):
+        return sum(int(f(x)) << x for x in range(128))
+
+    positive = [table(lambda x, i=i: ((x >> i) & 1) or
+                      (((x >> 5) & 1) and ((x >> 6) & 1)))
+                for i in range(5)]
+    mixed = positive.copy()
+    mixed[1] = table(lambda x: (x >> 1) & 1)  # two opposite-sign faces
+    shared = positive.copy()
+    shared[1] = table(lambda x: ((x >> 1) & 1) or ((x >> 0) & 1))
+    duplicate = positive.copy()
+    duplicate[3] = duplicate[4] = table(
+        lambda x: ((x >> 3) & 1) or ((x >> 4) & 1))
+
+    def sat_with_outputs(tables, strong=False, essential=False):
+        formula, ids = build(7, 5, strong_purity=strong,
+                             essential=essential, separation=False)
+        pins = [ids.id(('out', w, x)) *
+                (1 if (tables[w] >> x) & 1 else -1)
+                for w in range(5) for x in range(128)]
+        with Solver(name='cadical195', bootstrap_with=formula.clauses) as solver:
+            return solver.solve(assumptions=pins)
+
+    for label, tables, strong, essential in (
+            ('sign purity', mixed, True, False),
+            ('no shared face', shared, True, False),
+            ('essential witnesses', duplicate, False, True)):
+        assert sat_with_outputs(tables), f'{label}: base rejected control tuple'
+        assert not sat_with_outputs(tables, strong, essential), (
+            f'{label}: missing constraint accepted control tuple')
+        print(f'{label} negative control PASS', flush=True)
 
 
 def check_kissat_model(logfile, strong_purity=False, essential=False):
