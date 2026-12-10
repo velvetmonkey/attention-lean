@@ -37,10 +37,13 @@ sha256sum maj5-control.cnf
 ```
 
 The CNF SHA-256 is `0f65f55bef0cad6bb6d917fb9cbbf92a8376d33bb064ccb3441e9be49a177d18`.
-The maj7/5-only strong face and essential-witness clauses also have a positive
+The maj7/5-only strong face and essential-witness clauses have a positive
 control: five witnesses computing `x_i OR (x_5 AND x_6)` for `i = 0..4`
-satisfy both families with global separation omitted. Removing either family
-causes `--mode strong-control` to fail; the full `--mode controls` runs it.
+satisfy both families with global separation omitted. Three negative tuples
+are SAT under the base formula and UNSAT when, respectively, sign purity,
+no-shared-face, or essential-witness constraints are enabled. Removing either
+constraint family or its tested subclauses makes `--mode strong-control` fail;
+the full `--mode controls` runs it.
 
 | Run | Wall/CPU time | Conflicts | Decisions | Propagations |
 | --- | ---: | ---: | ---: | ---: |
