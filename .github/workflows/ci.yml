@@ -26,10 +26,10 @@ concurrency:
 #      (incremental convergence instead of Sisyphus).
 #   2. `timeout-minutes` is set below the 6 h kill so a too-slow build FAILS
 #      (post/save steps still run) rather than being cancelled (they don't).
-#   3. On a total cache miss the job tries a seed tarball from the
-#      `ci-cache-seed-v4.36.0` release. That release has not been published;
-#      the download is best-effort, so the job builds cold and can converge
-#      through partial-cache saves. PR caches are not visible to main.
+#   3. On a partial or missing cache restore, the job downloads a verified
+#      source-matched seed from the `ci-cache-seed-v4.36.0` prerelease.
+#      A missing or mismatched seed is skipped; Lake still checks all artifacts.
+#      PR caches are not visible to main.
 
 jobs:
   # Source-of-truth gate: full library build + axiom footprint + no-sorry.
@@ -57,13 +57,12 @@ jobs:
             lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-
             lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-
 
-      - name: Seed local lib build (total cache miss only, best-effort)
-        if: steps.restore.outputs.cache-matched-key == ''
-        run: |
-          curl -fsSL -o /tmp/lake-build-seed.tar.zst \
-            https://github.com/${{ github.repository }}/releases/download/ci-cache-seed-v4.36.0/lake-build-seed.tar.zst \
-            && tar --zstd -xf /tmp/lake-build-seed.tar.zst \
-            || echo "no seed available; building cold (will converge via partial-cache saves)"
+      - name: Restore verified CI build seed
+        if: steps.restore.outputs.cache-hit != 'true'
+        continue-on-error: true
+        env:
+          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/scripts/restore-cache-seed.sh
 
       - name: Fetch Mathlib build cache
         run: lake exe cache get || true
@@ -149,13 +148,12 @@ jobs:
             lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-
             lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-
 
-      - name: Seed local lib build (total cache miss only, best-effort)
-        if: steps.restore.outputs.cache-matched-key == ''
-        run: |
-          curl -fsSL -o /tmp/lake-build-seed.tar.zst \
-            https://github.com/${{ github.repository }}/releases/download/ci-cache-seed-v4.36.0/lake-build-seed.tar.zst \
-            && tar --zstd -xf /tmp/lake-build-seed.tar.zst \
-            || echo "no seed available; building cold"
+      - name: Restore verified CI build seed
+        if: steps.restore.outputs.cache-hit != 'true'
+        continue-on-error: true
+        env:
+          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/scripts/restore-cache-seed.sh
 
       - name: Fetch Mathlib build cache
         run: lake exe cache get || true
