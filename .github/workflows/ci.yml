@@ -9,33 +9,16 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Producer/consumer cache for the LOCAL library only (.lake/build, ~660 MB).
-# Mathlib is deliberately NOT cached here: the full .lake is ~8 GB, which
-# would thrash GitHub's 10 GB per-repo cache cap once the key rotates on
-# source changes. Every job fetches Mathlib oleans via `lake exe cache get`
-# instead (Mathlib's own CDN, fast).
-#
-# Bootstrap problem this layout solves: a cold full build of this library
-# exceeds the 6 h job limit on hosted runners, and a job killed at the limit
-# is CANCELLED, which skips post steps — so the plain actions/cache post-step
-# save never ran and the cache never seeded (every historical run was cold).
-# Three mechanisms fix that:
-#   1. The build job's cache key ends in the unique run id, and the save step
-#      runs with `if: always()` — so even a FAILED build persists its partial
-#      .lake/build, and the next run resumes from it via restore-keys
-#      (incremental convergence instead of Sisyphus).
-#   2. `timeout-minutes` is set below the 6 h kill so a too-slow build FAILS
-#      (post/save steps still run) rather than being cancelled (they don't).
-#   3. On a partial or missing cache restore, the job downloads a verified
-#      source-matched seed from the `ci-cache-seed-v4.36.0` prerelease.
-#      A missing or mismatched seed is skipped; Lake still checks all artifacts.
-#      PR caches are not visible to main.
+# The proof build starts without project outputs in .lake/build. Mathlib and
+# dependency outputs come from `lake exe cache get`. Lake replays a module when
+# its saved trace matches; replay does not recheck its proof. The build log gate
+# below requires every AttentionLean source module to be Built on the runner.
+# The build job saves its outputs for the auxiliary per-module jobs in this run.
 
 jobs:
   # Source-of-truth gate: full library build + axiom footprint + no-sorry.
-  # Also the cache PRODUCER: its populated .lake/build is saved (even on
-  # failure), and the per-module matrix below restores it so each matrix job
-  # compiles only its own module delta instead of the full dependency subtree.
+  # Cache producer for the auxiliary per-module matrix. No cache restore or
+  # release seed enters this proof build.
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 340
@@ -47,28 +30,17 @@ jobs:
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Restore local lib build
-        id: restore
-        uses: actions/cache/restore@v4
-        with:
-          path: .lake/build
-          key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}
-          restore-keys: |
-            lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-
-            lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-
-
-      - name: Restore verified CI build seed
-        if: steps.restore.outputs.cache-hit != 'true'
-        continue-on-error: true
-        env:
-          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: bash .github/scripts/restore-cache-seed.sh
-
       - name: Fetch Mathlib build cache
         run: lake exe cache get || true
 
       - name: Build (axiom_check runs via defaultTargets)
-        run: lake build
+        run: |
+          set -o pipefail
+          rm -rf .lake/build
+          lake --verbose build 2>&1 | tee proof-build.log
+
+      - name: Require hosted source builds for all AttentionLean modules
+        run: python3 .github/scripts/check-proof-build.py proof-build.log
 
       - name: Adequacy CLI regression tests
         run: lake test
@@ -86,12 +58,12 @@ jobs:
       - name: Source gate regression tests
         run: python3 -B -m unittest scripts.test_check_no_sorry
 
-      - name: Save local lib build (even on failure — partial progress counts)
+      - name: Save local lib build for this run's module jobs
         if: always()
         uses: actions/cache/save@v4
         with:
           path: .lake/build
-          key: ${{ steps.restore.outputs.cache-primary-key }}
+          key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}
 
   # Enumerate the library modules into a JSON matrix. Auto-tracks new files, so
   # adding a module to AttentionLean/ joins the matrix with no workflow edit.
@@ -116,10 +88,10 @@ jobs:
   # .lake/build it saved this run (exact run-id key), so each job compiles
   # only its own module delta. This serializes the matrix behind the full
   # build — wall-clock goes up, but total runner minutes drop sharply (no
-  # 43-way redundant subtree rebuild).
+  # redundant subtree rebuild in each matrix job).
   # The !cancelled() guard keeps the matrix running when the build gate is
   # RED — the exact case where per-module localisation is the point — using
-  # the gate's partial save (or an older cache) via restore-keys.
+  # the gate's partial save for this run.
   build-module:
     needs: [discover, build]
     if: ${{ !cancelled() && needs.discover.result == 'success' }}
@@ -144,16 +116,6 @@ jobs:
         with:
           path: .lake/build
           key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}
-          restore-keys: |
-            lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-
-            lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-
-
-      - name: Restore verified CI build seed
-        if: steps.restore.outputs.cache-hit != 'true'
-        continue-on-error: true
-        env:
-          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: bash .github/scripts/restore-cache-seed.sh
 
       - name: Fetch Mathlib build cache
         run: lake exe cache get || true
