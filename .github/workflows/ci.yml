@@ -82,6 +82,16 @@ jobs:
           for batch in FF FT TF TT; do
             mv "batch-downloads/proof-batch-$batch" "batch-artifacts/$batch"
           done
+      - name: Negative control: doctor FT module provenance
+        run: |
+          python3 - <<'NEGATIVE'
+          import json
+          from pathlib import Path
+          path = Path('batch-artifacts/FT/manifest.json')
+          data = json.loads(path.read_text())
+          data['modules']['AttentionLean.Parity4AchieveR3FT']['run_id'] = 'different-run'
+          path.write_text(json.dumps(data))
+          NEGATIVE
       - name: Verify provenance and restore source-built outputs
         run: |
           rm -rf .lake/build
