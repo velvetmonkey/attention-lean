@@ -82,7 +82,7 @@ jobs:
           for batch in FF FT TF TT; do
             mv "batch-downloads/proof-batch-$batch" "batch-artifacts/$batch"
           done
-      - name: Negative control: doctor FT module provenance
+      - name: "Negative control: doctor FT module provenance"
         run: |
           python3 - <<'NEGATIVE'
           import json
