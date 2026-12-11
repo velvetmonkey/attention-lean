@@ -79,19 +79,14 @@ theorem andHead_readVal_1_true : readVal andHead 1 true = 1 := by
 AND on 2 Boolean inputs is computable by a single hard-attention head.
 -/
 theorem and_computes : Computes andHead (fun x : Fin 2 → Bool => x 0 && x 1) := by
-  intro x;
-  fin_cases x <;> simp +decide [ headOutput_two ];
-  · simp +decide [ Multiset.Pi.cons ];
-    split_ifs <;> norm_num [ andHead_scoreVal_0_false, andHead_scoreVal_0_true, andHead_scoreVal_1_false, andHead_scoreVal_1_true, andHead_readVal_0_false, andHead_readVal_0_true, andHead_readVal_1_false, andHead_readVal_1_true ] at *;
-    · exact show 0 < ( 1 : ℝ ) + 0 by norm_num;
-    · linarith [ andHead_scoreVal_0_false, andHead_scoreVal_0_true, andHead_scoreVal_1_false, andHead_scoreVal_1_true ];
-  · -- By definition of `andHead`, we know that `readout_w = 1` and `readout_b = 0`.
-    simp [Multiset.Pi.cons, andHead];
-    unfold scoreVal readVal; norm_num [ Fin.sum_univ_succ, dotProduct ] ;
-  · unfold andHead; simp +decide [ scoreVal, readVal ] ;
-    simp +decide [ Multiset.Pi.cons ];
-  · unfold andHead; norm_num [ dotProduct, Multiset.Pi.cons ] ;
-    unfold scoreVal readVal; norm_num [ dotProduct, Matrix.mulVec ] ;
+  intro x
+  cases h₀ : x 0 <;> cases h₁ : x 1 <;>
+    simp [headOutput_two, h₀, h₁, andHead_scoreVal_0_false,
+      andHead_scoreVal_0_true, andHead_scoreVal_1_false,
+      andHead_scoreVal_1_true, andHead_readVal_0_false,
+      andHead_readVal_0_true, andHead_readVal_1_false,
+      andHead_readVal_1_true] <;> norm_num [andHead, h₀, h₁,
+        readVal, dotProduct, Fin.sum_univ_succ]
 
 /-! ### The OR head (d = 2)
 
@@ -158,27 +153,13 @@ OR on 2 Boolean inputs is computable by a single hard-attention head.
 -/
 set_option linter.unusedSimpArgs false in
 theorem or_computes : Computes orHead (fun x : Fin 2 → Bool => x 0 || x 1) := by
-  intro x;
-  fin_cases x <;> simp +decide [ orHead_scoreVal_0_false, orHead_scoreVal_0_true, orHead_scoreVal_1_false, orHead_scoreVal_1_true, orHead_readVal_0_false, orHead_readVal_0_true, orHead_readVal_1_false, orHead_readVal_1_true, headOutput_two ];
-  · simp +decide [ Multiset.Pi.cons ];
-    unfold orHead; norm_num [ scoreVal, readVal ] ;
-  · simp +decide [ Multiset.Pi.cons ];
-    split_ifs <;> norm_num [ orHead_scoreVal_0_false, orHead_scoreVal_0_true, orHead_scoreVal_1_false, orHead_scoreVal_1_true, orHead_readVal_0_false, orHead_readVal_0_true, orHead_readVal_1_false, orHead_readVal_1_true ];
-    · exact show 0 < ( 1 : ℝ ) + 0 by norm_num;
-    · linarith [ orHead_scoreVal_0_false, orHead_scoreVal_0_true, orHead_scoreVal_1_false, orHead_scoreVal_1_true ];
-    · grobner;
-    · linarith;
-  · simp +decide [ Multiset.Pi.cons ];
-    split_ifs <;> norm_num [ orHead_scoreVal_0_false, orHead_scoreVal_0_true, orHead_scoreVal_1_false, orHead_scoreVal_1_true, orHead_readVal_0_false, orHead_readVal_0_true, orHead_readVal_1_false, orHead_readVal_1_true ];
-    · linarith [ orHead_scoreVal_0_false, orHead_scoreVal_0_true, orHead_scoreVal_1_false, orHead_scoreVal_1_true ];
-    · exact show 0 < ( 1 : ℝ ) + 0 by norm_num;
-    · linarith [ orHead_scoreVal_0_false, orHead_scoreVal_0_true, orHead_scoreVal_1_false, orHead_scoreVal_1_true ];
-    · linarith;
-  · simp +decide [ Multiset.Pi.cons ];
-    split_ifs <;> norm_num [ orHead_scoreVal_0_false, orHead_scoreVal_0_true, orHead_scoreVal_1_false, orHead_scoreVal_1_true, orHead_readVal_0_false, orHead_readVal_0_true, orHead_readVal_1_false, orHead_readVal_1_true ];
-    · exact le_rfl;
-    · exact le_rfl;
-    · linarith;
-    · linarith
+  intro x
+  cases h₀ : x 0 <;> cases h₁ : x 1 <;>
+    simp [headOutput_two, h₀, h₁, orHead_scoreVal_0_false,
+      orHead_scoreVal_0_true, orHead_scoreVal_1_false,
+      orHead_scoreVal_1_true, orHead_readVal_0_false,
+      orHead_readVal_0_true, orHead_readVal_1_false,
+      orHead_readVal_1_true] <;> norm_num [orHead, h₀, h₁,
+        readVal, dotProduct, Fin.sum_univ_succ]
 
 end

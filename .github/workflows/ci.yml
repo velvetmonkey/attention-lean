@@ -2,123 +2,146 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, attnlean4split1211-negative ]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Producer/consumer cache for the LOCAL library only (.lake/build, ~660 MB).
-# Mathlib is deliberately NOT cached here: the full .lake is ~8 GB, which
-# would thrash GitHub's 10 GB per-repo cache cap once the key rotates on
-# source changes. Every job fetches Mathlib oleans via `lake exe cache get`
-# instead (Mathlib's own CDN, fast).
-#
-# Bootstrap problem this layout solves: a cold full build of this library
-# exceeds the 6 h job limit on hosted runners, and a job killed at the limit
-# is CANCELLED, which skips post steps — so the plain actions/cache post-step
-# save never ran and the cache never seeded (every historical run was cold).
-# Three mechanisms fix that:
-#   1. The build job's cache key ends in the unique run id, and the save step
-#      runs with `if: always()` — so even a FAILED build persists its partial
-#      .lake/build, and the next run resumes from it via restore-keys
-#      (incremental convergence instead of Sisyphus).
-#   2. `timeout-minutes` is set below the 6 h kill so a too-slow build FAILS
-#      (post/save steps still run) rather than being cancelled (they don't).
-#   3. On a total cache miss the job downloads a one-time seed tarball from
-#      the `ci-cache-seed` prerelease (built locally at the same toolchain/
-#      platform). Best-effort: if the release is gone, the job just builds
-#      cold and converges via (1). The release can be deleted once both this
-#      branch and main have saved caches (PR caches are not visible to main).
-
 jobs:
-  # Source-of-truth gate: full library build + axiom footprint + no-sorry.
-  # Also the cache PRODUCER: its populated .lake/build is saved (even on
-  # failure), and the per-module matrix below restores it so each matrix job
-  # compiles only its own module delta instead of the full dependency subtree.
+  # Each native_decide batch compiles from source in its own hosted job. Only
+  # Mathlib and dependency outputs are seeded by lake exe cache get.
+  proof-batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [FF, FT, TF, TT]
+    name: proof batch ${{ matrix.batch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib build cache
+        run: lake exe cache get || true
+      - name: Build batch from source
+        run: |
+          set -o pipefail
+          rm -rf .lake/build
+          lake --verbose build AttentionLean.Parity4AchieveR3${{ matrix.batch }} 2>&1 | tee proof-build.log
+      - name: Record source build provenance and require no Replayed modules
+        run: |
+          python3 .github/scripts/check-split-proof.py create \
+            --batch '${{ matrix.batch }}' --log proof-build.log \
+            --run-id '${{ github.run_id }}' --commit '${{ github.event.pull_request.head.sha || github.sha }}' \
+            --output manifest.json
+      - name: Package this run's outputs
+        run: |
+          mkdir -p artifact
+          cp -a .lake/build artifact/build
+          cp manifest.json proof-build.log artifact/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proof-batch-${{ matrix.batch }}
+          path: artifact/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+
+  # The only AttentionLean inputs are the four artifacts of this workflow run.
+  # The provenance gate verifies every .olean and its source-build log before
+  # any output enters Lake's build tree.
   build:
+    needs: proof-batch
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install elan (Lean toolchain manager)
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install elan
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-
-      - name: Restore local lib build
-        id: restore
-        uses: actions/cache/restore@v4
-        with:
-          path: .lake/build
-          key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}
-          restore-keys: |
-            lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-
-            lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-
-
-      - name: Seed local lib build (total cache miss only, best-effort)
-        if: steps.restore.outputs.cache-matched-key == ''
-        run: |
-          curl -fsSL -o /tmp/lake-build-seed.tar.zst \
-            https://github.com/${{ github.repository }}/releases/download/ci-cache-seed/lake-build-seed.tar.zst \
-            && tar --zstd -xf /tmp/lake-build-seed.tar.zst \
-            || echo "no seed available; building cold (will converge via partial-cache saves)"
-
       - name: Fetch Mathlib build cache
         run: lake exe cache get || true
-
-      - name: Build (axiom_check runs via defaultTargets)
-        run: lake build
-
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: proof-batch-*
+          path: batch-downloads
+      - name: Arrange same-run artifacts
+        run: |
+          mkdir batch-artifacts
+          for batch in FF FT TF TT; do
+            mv "batch-downloads/proof-batch-$batch" "batch-artifacts/$batch"
+          done
+      - name: "Negative control: doctor FT module provenance"
+        run: |
+          python3 - <<'NEGATIVE'
+          import json
+          from pathlib import Path
+          path = Path('batch-artifacts/FT/manifest.json')
+          data = json.loads(path.read_text())
+          data['modules']['AttentionLean.Parity4AchieveR3FT']['run_id'] = 'different-run'
+          path.write_text(json.dumps(data))
+          NEGATIVE
+      - name: Verify provenance and restore source-built outputs
+        run: |
+          rm -rf .lake/build
+          python3 .github/scripts/check-split-proof.py restore \
+            --run-id '${{ github.run_id }}' --commit '${{ github.event.pull_request.head.sha || github.sha }}'
+      - name: Build remaining modules and default targets
+        run: |
+          set -o pipefail
+          lake --verbose build 2>&1 | tee proof-build.log
+      - name: Require all source modules and check same-run replays
+        run: |
+          python3 .github/scripts/check-split-proof.py final \
+            --log proof-build.log --run-id '${{ github.run_id }}' \
+            --commit '${{ github.event.pull_request.head.sha || github.sha }}' \
+            --output trusted-replayed.json
+          cat batch-artifacts/*/proof-build.log proof-build.log > combined-proof-build.log
+          python3 .github/scripts/check-proof-build.py combined-proof-build.log \
+            --trusted-replayed trusted-replayed.json
       - name: Adequacy CLI regression tests
         run: lake test
-
       - name: Axiom footprint gate
         run: lake exe axiom_check
-
-      - name: No sorry in the library
-        # Comment-aware: docstrings here legitimately say "no sorry" / "no
-        # `sorry`" (and English "admit"), so a bare grep false-fails on a
-        # clean repo. The script strips Lean comments first, then greps.
-        # axiom_check above already gates real drift (sorryAx in pinned decls).
+      - name: No sorry or new axioms in the library
         run: python3 scripts/check_no_sorry.py
-
-      - name: Save local lib build (even on failure — partial progress counts)
+      - name: Source gate regression tests
+        run: python3 -B -m unittest scripts.test_check_no_sorry
+      - name: Save local lib build for this run's module jobs
         if: always()
         uses: actions/cache/save@v4
         with:
           path: .lake/build
-          key: ${{ steps.restore.outputs.cache-primary-key }}
+          key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}
 
-  # Enumerate the library modules into a JSON matrix. Auto-tracks new files, so
-  # adding a module to AttentionLean/ joins the matrix with no workflow edit.
   discover:
     runs-on: ubuntu-latest
     outputs:
       modules: ${{ steps.list.outputs.modules }}
     steps:
       - uses: actions/checkout@v4
-
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: List AttentionLean modules
         id: list
         run: |
-          mods=$(ls AttentionLean/*.lean \
-            | sed 's#AttentionLean/##; s#\.lean$##; s#^#AttentionLean.#' \
+          mods=$(find AttentionLean -name '*.lean' -print \
+            | sed 's#/#.#g; s#\.lean$##' | sort \
             | jq -R . | jq -cs .)
           echo "modules=$mods" >> "$GITHUB_OUTPUT"
 
-  # One build per module — fast failure localisation. fail-fast: false so a
-  # single broken module does not mask the others.
-  # Cache CONSUMER: waits for the build gate (needs: build) and restores the
-  # .lake/build it saved this run (exact run-id key), so each job compiles
-  # only its own module delta. This serializes the matrix behind the full
-  # build — wall-clock goes up, but total runner minutes drop sharply (no
-  # 43-way redundant subtree rebuild).
-  # The !cancelled() guard keeps the matrix running when the build gate is
-  # RED — the exact case where per-module localisation is the point — using
-  # the gate's partial save (or an older cache) via restore-keys.
+  # Auxiliary per-module jobs retain the original failure localisation gate.
   build-module:
     needs: [discover, build]
     if: ${{ !cancelled() && needs.discover.result == 'success' }}
@@ -131,32 +154,19 @@ jobs:
     name: build ${{ matrix.module }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install elan (Lean toolchain manager)
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install elan
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-
       - name: Restore local lib build (consumer)
         id: restore
         uses: actions/cache/restore@v4
         with:
           path: .lake/build
           key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}
-          restore-keys: |
-            lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-
-            lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-
-
-      - name: Seed local lib build (total cache miss only, best-effort)
-        if: steps.restore.outputs.cache-matched-key == ''
-        run: |
-          curl -fsSL -o /tmp/lake-build-seed.tar.zst \
-            https://github.com/${{ github.repository }}/releases/download/ci-cache-seed/lake-build-seed.tar.zst \
-            && tar --zstd -xf /tmp/lake-build-seed.tar.zst \
-            || echo "no seed available; building cold"
-
       - name: Fetch Mathlib build cache
         run: lake exe cache get || true
-
       - name: Build ${{ matrix.module }}
         run: lake build ${{ matrix.module }}

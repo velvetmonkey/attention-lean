@@ -1,8 +1,8 @@
 # attention-lean
 
 [![CI](https://github.com/velvetmonkey/attention-lean/actions/workflows/ci.yml/badge.svg)](https://github.com/velvetmonkey/attention-lean/actions/workflows/ci.yml)
-[![Lean 4](https://img.shields.io/badge/Lean-4.28.0-blue)](https://lean-lang.org/)
-[![Mathlib](https://img.shields.io/badge/Mathlib-v4.28.0-purple)](https://github.com/leanprover-community/mathlib4)
+[![Lean 4](https://img.shields.io/badge/Lean-4.36.0-blue)](https://lean-lang.org/)
+[![Mathlib](https://img.shields.io/badge/Mathlib-v4.36.0-purple)](https://github.com/leanprover-community/mathlib4)
 [![Proofs](https://img.shields.io/badge/proofs-proven%20%2F%200%20sorry-brightgreen)](AttentionLean)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.21188380-blue)](https://doi.org/10.5281/zenodo.21188380)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -111,7 +111,7 @@ Which theorem is about which:
 
 ## Axiom discipline
 
-The general parity lower bound `parityN_requires_N_heads` (with `collision_exists_n` and the `parityN` compatibility lemmas), the windowed lower bound (`ParityWindow`), the general achievability upper bound (`ParityAchieve`), the whole witness-theory tower, the `maj₅`/`maj₇` results, the bridge theorem, and the softmax bridge are all proved using only the standard axioms `propext`, `Classical.choice`, `Quot.sound`, with no `native_decide`. Every headline theorem's axiom footprint is pinned by `#guard_msgs` in `AttentionLean/Axioms.lean`, and the `axiom_check` target is in the lake `defaultTargets`, so any axiom drift fails a bare `lake build`. The only exceptions, isolated by design, are the enumerated fixed-width lower bounds (the `Parity4*` modules and some `Compute` lemmas), which use `native_decide` and therefore additionally carry `Lean.ofReduceBool`; those are pinned separately in `AttentionLean/AxiomsDirty.lean`.
+The general parity lower bound `parityN_requires_N_heads` (with `collision_exists_n` and the `parityN` compatibility lemmas), the windowed lower bound (`ParityWindow`), the general achievability upper bound (`ParityAchieve`), the whole witness-theory tower, the `maj₅`/`maj₇` results, the bridge theorem, and the softmax bridge are all proved using only the standard axioms `propext`, `Classical.choice`, `Quot.sound`, with no `native_decide`. Every headline theorem's axiom footprint is pinned by `#guard_msgs` in `AttentionLean/Axioms.lean`, and the `axiom_check` target is in the lake `defaultTargets`, so any axiom drift fails a bare `lake build`. The only exceptions, isolated by design, are the enumerated fixed-width lower bounds (the `Parity4*` modules and some `Compute` lemmas), which use `native_decide` and therefore carry generated `native_decide` axioms; those are pinned separately in `AttentionLean/AxiomsDirty.lean`.
 
 **Head complexity of parity, in one line.** Writing `k(n)` for the least number of heads computing `parityN`: `n ≤ k(n) ≤ 2^(n-1)`, both ends formal (`parityN_requires_N_heads`, `parityN_achievable_with_exp_heads`). At `n = 2` the bounds meet: `k(2) = 2` exactly. `k(3) = 4 = 2^(3-1)` exactly, fully machine-checked at the clean-axiom tier (`parity3_head_complexity_four`): three heads cannot compute parity3 (`parity3_not_achievable_with_three_heads`, a STRUCTURAL proof, no enumeration), and four heads do (`parity3_achievable_with_four_heads`). The exhaustive search (`scripts/parity_head_search.py`, 0 of 152,096 three-head multisets) stands as independent cross-evidence.
 
@@ -169,8 +169,8 @@ The same kernel instantiates outside attention: `potential_separation_fails` sho
 | `AttentionLean.WitnessMaj7Lower` | `maj7_head_bracket_tight` | **maj₇ head bracket, tightened: `5 ≤ k ≤ 6`** (arbitrary Boolean aggregator on both ends): `maj7_requires_five_heads` — no four hard-attention heads compute maj₇. |
 | `AttentionLean.WitnessMaj7Lower` | `maj_odd_ladder` | **The odd-majority ladder**: for every `j`, no `j+3` fixable witnesses compute maj on `2j+5` bits — the descent iterated from the maj₅ base. Reads off `k(maj_n) ≥ (n+3)/2` for odd `n ≥ 5`, beating the certificate bound `⌈n/2⌉` by one everywhere on the ladder. |
 | `AttentionLean.SoftmaxMargin` | `softmax_margin_realizes_dl` | **The hard → soft attention bridge**: for large enough inverse temperature `β` (`(card − 1) · exp(−β) < 1`), the thresholded *softmax* read over a decision list's own `pscore`/`pread` tables computes `P.eval` on every input — the soft-attention counterpart of the hard `priorityDL_realizable`. Backed by the abstract `softmax_margin_realizes_argmax_sign` (softmax realizes the argmax sign under a positive score margin `γ`). **Honest scope**: Boolean-output / sign agreement at finite `β` under the `γ = 1` integer-score margin, NOT exact equality of the soft value with the hard selected read (false at finite `β` — softmax always mixes). Finite `Real.exp` inequalities only; no limits, no `native_decide`. |
-| `AttentionLean.Parity4Main` | `parity4_requires_four_heads` | Enumerated `n = 4` case: no 3 heads compute parity on 4 bits. Proved by `native_decide`, so it additionally carries `Lean.ofReduceBool`. |
-| `AttentionLean.ParitySmall` | `parity3_requires_three_heads` | Enumerated `n = 3` case: no 2 heads compute parity on 3 bits. Proved by `native_decide`, so it additionally carries `Lean.ofReduceBool`. |
+| `AttentionLean.Parity4Main` | `parity4_requires_four_heads` | Enumerated `n = 4` case: no 3 heads compute parity on 4 bits. Proved by `native_decide`, so it carries generated `native_decide` axioms. |
+| `AttentionLean.ParitySmall` | `parity3_requires_three_heads` | Enumerated `n = 3` case: no 2 heads compute parity on 3 bits. Proved by `native_decide`, so it carries generated `native_decide` axioms. |
 
 ## Dependency graph
 
@@ -243,10 +243,10 @@ A bare `lake build` also runs the `axiom_check` target, so any axiom drift (a `s
 
 ```bash
 lake exe axiom_check                # pinned axiom footprint of every headline theorem
-python3 scripts/check_no_sorry.py   # no `sorry` outside comments (comment-aware)
+python3 scripts/check_no_sorry.py   # lexical `sorry` and `axiom` token check in default roots
 ```
 
-No proof uses `sorry` or `admit`. (A bare `rg "sorry|admit"` shows only prose hits in docstrings — "no sorry", "admit a restriction" — which is why the guard strips Lean comments before matching; it runs in CI.) See [REPRODUCING.md](REPRODUCING.md) for the full build-and-verify walkthrough with expected outputs and timings.
+The Python gate checks `AttentionLean/` and `AttentionLean.lean` by default; pass `Test/` explicitly to scan that directory. It masks comments, raw strings, character literals, and ordinary string text while treating braces in ordinary strings as possible interpolation. It flags visible `sorry` and `axiom` tokens in either that view or an opaque-string view. This is a secondary lexical check, not a complete Lean parser: interpolation handling is heuristic, and unusual syntax, including `«…»` identifiers containing quote or comment markers, can confuse delimiter tracking and hide code. It does not detect `admit`, direct `sorryAx` use, or declarations generated by macros or elaborators. The compile-time `#guard_msgs` pins are authoritative for the stated theorem axiom footprints. No proof uses `sorry` or `admit`. See [REPRODUCING.md](REPRODUCING.md) for the full build-and-verify walkthrough with expected outputs and timings.
 
 ## Independent cross-checks (exhaustive search)
 
