@@ -3,13 +3,19 @@
 
 import re
 import sys
+import json
 from pathlib import Path
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
-        print("usage: check-proof-build.py PROOF_BUILD_LOG", file=sys.stderr)
+    if len(sys.argv) not in (2, 4) or (len(sys.argv) == 4 and sys.argv[2] != '--trusted-replayed'):
+        print("usage: check-proof-build.py PROOF_BUILD_LOG [--trusted-replayed VERIFIED_MODULES_JSON]", file=sys.stderr)
         return 2
+
+    # The optional list is written only after check-split-proof has verified
+    # same-run artifacts, build logs, and hashes. The original one-log check
+    # still rejects every Replayed project module by default.
+    trusted = set(json.loads(Path(sys.argv[3]).read_text())) if len(sys.argv) == 4 else set()
 
     sources = {
         ".".join(path.with_suffix("").parts)
@@ -30,11 +36,12 @@ def main() -> int:
     missing = sources - built
 
     print(f"AttentionLean modules Built: {len(sources & built)}/{len(sources)}")
-    if replayed:
-        print("Replayed: " + ", ".join(sorted(replayed)), file=sys.stderr)
+    untrusted_replayed = replayed - trusted
+    if untrusted_replayed:
+        print("Untrusted Replayed: " + ", ".join(sorted(untrusted_replayed)), file=sys.stderr)
     if missing:
         print("Not Built: " + ", ".join(sorted(missing)), file=sys.stderr)
-    if replayed or missing:
+    if untrusted_replayed or missing:
         return 1
     return 0
 
