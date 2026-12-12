@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -108,12 +111,14 @@ jobs:
         run: python3 scripts/check_no_sorry.py
       - name: Source gate regression tests
         run: python3 -B -m unittest scripts.test_check_no_sorry
+      - name: DRAT marker regression tests
+        run: bash Test/maj7nightfix1209_marker.sh
       - name: Save local lib build for this run's module jobs
         if: always()
         uses: actions/cache/save@v4
         with:
           path: .lake/build
-          key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}
+          key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'AttentionLean.lean', 'Test/AdequacyCli.lean', 'lakefile.toml') }}-${{ github.run_id }}
 
   discover:
     runs-on: ubuntu-latest
@@ -155,7 +160,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .lake/build
-          key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'lakefile.toml') }}-${{ github.run_id }}
+          key: lake-build-${{ runner.os }}-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}-${{ hashFiles('AttentionLean/**/*.lean', 'AttentionLean.lean', 'Test/AdequacyCli.lean', 'lakefile.toml') }}-${{ github.run_id }}
       - name: Fetch Mathlib build cache
         run: lake exe cache get || true
       - name: Build ${{ matrix.module }}
