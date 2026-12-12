@@ -8,7 +8,10 @@ completed, and the Lean bracket `[5, 6]` is unchanged.
 
 The encoding in `scripts/maj7_witness_sat.py` uses at most seven distinct
 decision-list rules per witness and requires a differing witness on every
-opposite-majority pair. Its added restrictions are consequences of
+opposite-majority pair. Every maj7/5 row below, including "Base", already
+includes a common first-literal sign and distinct first variables; "Base"
+means no additional full-face or essential-witness clauses. Those two
+restrictions are consequences of
 `maj7_five_witness_sign_purity`, `maj7_no_shared_face_pair`, and, for the
 essential-witness variant, `maj7_no_four_fixable_witnesses`. No coordinate,
 sign, witness-order, or output-polarity representative is fixed.
@@ -72,21 +75,47 @@ A separate frozen run has now used that approach. Its
 maj7/5 CNF (31,552 variables, 173,901 clauses; SHA-256
 `48363701e52db30b75c51af6a7937182c6b6c5b39cf7b2a5b5d601a95949765d`)
 adds witness-order, input-coordinate, and global-complement symmetry clauses.
+The exact frozen encoder is `scripts/maj7_witness_sat_sb.py` (SHA-256
+`e15c9e80ec99af6906ed2d52c3ae3813215ba8a768102542ee925b367551b8fa`).
+From the repository root, regenerate the DIMACS without starting a solver:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install 'python-sat==1.9.dev26'
+PYTHONPATH=scripts .venv/bin/python -c 'from maj7_witness_sat_sb import build; build(7, 5)[0].to_file("maj7-nightfix.cnf")'
+sha256sum scripts/maj7_witness_sat_sb.py maj7-nightfix.cnf
+```
+
+The frozen run used `python-sat 1.9.dev26`. The recipe produces the frozen
+CNF hash above.
 The full controls passed before launch, including the projected Fixable counts,
 both planted rejections, maj7/6 and maj5/4 SAT, and maj5/3 UNSAT. The frozen
-source hash and run details are in
-`/home/monkey/reports/maj7nightfix1209.md`.
+source and CNF hashes now have an in-repo recipe.
 
 CaDiCaL 195 and Kissat 4.0.4 both returned **UNSAT** on that same CNF. Their
 binary DRAT certificates are 1,333,005,473 and 2,036,516,760 bytes, with
 SHA-256 hashes `b43432fd850296f62f6d36d8a0dc6d83d72548d14566e8e4b8080668780e1490`
 and `452bae324ecd807f516c132b5ee3a08c31a3174ce76c80d8b86b8b2e69170470`.
-Independent `drat-trim` checks exited 0 and printed `s VERIFIED`; the check
-times were 3,784.683 and 1,827.732 seconds. The logs are
-`/home/monkey/reports/maj7nightfix1209-{cadical,kissat}-proofcheck.log`.
-The run's own verification markers incorrectly say failure because its parser
-did not accept the carriage return before `s VERIFIED`; the checker exit codes
-and raw logs establish certificate verification.
+Independent `drat-trim` checks exited 0 and printed `s VERIFIED`. Trimmed
+excerpts from the original proofcheck logs (carriage returns normalized) are:
+
+```text
+CaDiCaL: exit 0; read 1333005473 bytes from proof file
+  parsing input formula with 31552 variables and 173901 clauses
+  s VERIFIED
+  verification time: 3784.683 seconds
+Kissat: exit 0; read 2036516760 bytes from proof file
+  parsing input formula with 31552 variables and 173901 clauses
+  s VERIFIED
+  verification time: 1827.732 seconds
+```
+
+The run's own verification markers say failure because its parser expected
+`s VERIFIED` at the start of a line, but `drat-trim` preceded it with a
+carriage return. The exit codes and raw logs were checked in the original run;
+the multi-gigabyte certificates are not in this repository, so their
+verification remains externally attested rather than independently rerunnable
+from this checkout.
 
 This establishes UNSAT for the frozen CNF. The new symmetry reductions and
 the SAT-to-Fixable soundness bridge still need a formal proof before claiming
