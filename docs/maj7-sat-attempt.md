@@ -1,6 +1,6 @@
 # maj7 five-witness SAT attempt (2026-12-08)
 
-**Result: open.** Seven single-core solver runs were stopped without SAT or
+**Original run: open; see the follow-up below.** Seven single-core solver runs were stopped without SAT or
 UNSAT. The face and essential-witness runs lasted 42 to 59 CPU-minutes; the
 base runs lasted up to about two hours. The six-hour ceiling was not exhausted; all
 solvers were still exploring when interrupted. No maj7 certificate was
