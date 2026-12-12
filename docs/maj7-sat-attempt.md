@@ -96,19 +96,10 @@ CaDiCaL 195 and Kissat 4.0.4 both returned **UNSAT** on that same CNF. Their
 binary DRAT certificates are 1,333,005,473 and 2,036,516,760 bytes, with
 SHA-256 hashes `b43432fd850296f62f6d36d8a0dc6d83d72548d14566e8e4b8080668780e1490`
 and `452bae324ecd807f516c132b5ee3a08c31a3174ce76c80d8b86b8b2e69170470`.
-Independent `drat-trim` checks exited 0 and printed `s VERIFIED`. Trimmed
-excerpts from the original proofcheck logs (carriage returns normalized) are:
-
-```text
-CaDiCaL: exit 0; read 1333005473 bytes from proof file
-  parsing input formula with 31552 variables and 173901 clauses
-  s VERIFIED
-  verification time: 3784.683 seconds
-Kissat: exit 0; read 2036516760 bytes from proof file
-  parsing input formula with 31552 variables and 173901 clauses
-  s VERIFIED
-  verification time: 1827.732 seconds
-```
+Independent `drat-trim` checks exited 0 and printed `s VERIFIED`. Their
+normalized log excerpts, proof sizes and hashes, exit codes, and the
+contradictory run markers are recorded in
+[`maj7-nightfix-proofcheck.txt`](maj7-nightfix-proofcheck.txt).
 
 The run's own verification markers say failure because its parser expected
 `s VERIFIED` at the start of a line, but `drat-trim` preceded it with a
@@ -117,6 +108,10 @@ the multi-gigabyte certificates are not in this repository, so their
 verification remains externally attested rather than independently rerunnable
 from this checkout.
 
-This establishes UNSAT for the frozen CNF. The new symmetry reductions and
-the SAT-to-Fixable soundness bridge still need a formal proof before claiming
-`k(maj7) = 6` in Lean. The repository's kernel bracket remains `[5, 6]`.
+The external proofcheck logs attest UNSAT for the frozen CNF, but the omitted
+DRAT files prevent replaying that verification from this repository. The
+coordinate and global-complement reductions are mathematical symmetry
+arguments; there is no corresponding Lean theorem in this repository yet.
+Those reductions and the SAT-to-Fixable soundness bridge need formal proofs
+before claiming `k(maj7) = 6` in Lean. The repository's kernel bracket remains
+`[5, 6]`.
