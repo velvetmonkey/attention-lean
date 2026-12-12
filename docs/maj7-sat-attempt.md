@@ -64,3 +64,30 @@ Next attack: prove the relevant coordinate, witness-order, and output-polarity
 symmetries in Lean before adding any canonical representative to the SAT
 encoding; then rerun the six-hour bound. An independent exact-head review from
 a different model family is the next PR gate.
+
+## Follow-up (2026-12-09)
+
+Decision: improve the encoding instead of extending the original solver runs.
+A separate frozen run has now used that approach. Its
+maj7/5 CNF (31,552 variables, 173,901 clauses; SHA-256
+`48363701e52db30b75c51af6a7937182c6b6c5b39cf7b2a5b5d601a95949765d`)
+adds witness-order, input-coordinate, and global-complement symmetry clauses.
+The full controls passed before launch, including the projected Fixable counts,
+both planted rejections, maj7/6 and maj5/4 SAT, and maj5/3 UNSAT. The frozen
+source hash and run details are in
+`/home/monkey/reports/maj7nightfix1209.md`.
+
+CaDiCaL 195 and Kissat 4.0.4 both returned **UNSAT** on that same CNF. Their
+binary DRAT certificates are 1,333,005,473 and 2,036,516,760 bytes, with
+SHA-256 hashes `b43432fd850296f62f6d36d8a0dc6d83d72548d14566e8e4b8080668780e1490`
+and `452bae324ecd807f516c132b5ee3a08c31a3174ce76c80d8b86b8b2e69170470`.
+Independent `drat-trim` checks exited 0 and printed `s VERIFIED`; the check
+times were 3,784.683 and 1,827.732 seconds. The logs are
+`/home/monkey/reports/maj7nightfix1209-{cadical,kissat}-proofcheck.log`.
+The run's own verification markers incorrectly say failure because its parser
+did not accept the carriage return before `s VERIFIED`; the checker exit codes
+and raw logs establish certificate verification.
+
+This establishes UNSAT for the frozen CNF. The new symmetry reductions and
+the SAT-to-Fixable soundness bridge still need a formal proof before claiming
+`k(maj7) = 6` in Lean. The repository's kernel bracket remains `[5, 6]`.
