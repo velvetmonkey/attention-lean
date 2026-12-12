@@ -3,8 +3,8 @@
 
   W2 follow-up — CLEAN-TIER three-head insufficiency for parity3:
   `parity3_not_achievable_with_three_heads`, with axioms exactly
-  [propext, Classical.choice, Quot.sound] — no native_decide, no
-  Lean.ofReduceBool. Together with `parity3_achievable_with_four_heads`
+  [propext, Classical.choice, Quot.sound] — no native_decide or its
+  generated axioms. Together with `parity3_achievable_with_four_heads`
   (instance of `parityN_achievable_with_exp_heads` at n = 3, also here),
   the head complexity of parity3 is fully machine-checked at clean tier:
   k(3) = 4.
