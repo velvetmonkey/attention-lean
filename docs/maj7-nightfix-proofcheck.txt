@@ -1,0 +1,42 @@
+maj7/5 frozen-CNF proofcheck excerpts (2026-12-09)
+
+CNF SHA-256: 48363701e52db30b75c51af6a7937182c6b6c5b39cf7b2a5b5d601a95949765d
+CNF: 31552 variables, 173901 clauses
+
+These are short excerpts transcribed from the external run's drat-trim logs.
+Carriage returns before progress lines and "s VERIFIED" are normalized to
+newlines. The multi-gigabyte DRAT files are not included here; this is a
+record of the checks, not a certificate that can be replayed from the repo.
+
+CaDiCaL 195 DRAT, SHA-256:
+b43432fd850296f62f6d36d8a0dc6d83d72548d14566e8e4b8080668780e1490
+Proof bytes: 1333005473
+drat-trim process exit: 0
+c parsing input formula with 31552 variables and 173901 clauses
+c finished parsing, read 1333005473 bytes from proof file
+c detected empty clause; start verification via backward checking
+c 68580 of 173901 clauses in core
+c 5527033 of 10599642 lemmas in core using 730832195 resolution steps
+c 0 RAT lemmas in core; 8690163 redundant literals in core lemmas
+s VERIFIED
+c verification time: 3784.683 seconds
+Run marker: UNSAT certificate verification failed
+
+Kissat 4.0.4 DRAT, SHA-256:
+452bae324ecd807f516c132b5ee3a08c31a3174ce76c80d8b86b8b2e69170470
+Proof bytes: 2036516760
+drat-trim process exit: 0
+c parsing input formula with 31552 variables and 173901 clauses
+c finished parsing, read 2036516760 bytes from proof file
+c detected empty clause; start verification via backward checking
+c 72550 of 173901 clauses in core
+c 6902837 of 14151472 lemmas in core using 812098869 resolution steps
+c 14280 RAT lemmas in core; 10809099 redundant literals in core lemmas
+s VERIFIED
+c verification time: 1827.732 seconds
+Run marker: UNSAT certificate verification failed
+
+The run marker parser matched only lines beginning with "s VERIFIED". In the
+original drat-trim output that text was preceded by a carriage return, so
+the parser reported failure even though the checker exited 0 and printed
+"s VERIFIED". The original logs and certificates live outside this repo.
