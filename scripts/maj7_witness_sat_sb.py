@@ -101,6 +101,8 @@ def add_witness_table_order(cnf, pool, n, k):
 
 def build(n, k, strong_purity=False, essential=False, separation=True,
           symmetry=True):
+    if essential and not separation:
+        raise ValueError('essential witness clauses require separation')
     pool, cnf = IDPool(), CNF()
     V = lambda *key: pool.id(key)
     # Every rule selects one unused variable; thus the n rules form a
