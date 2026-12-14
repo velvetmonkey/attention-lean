@@ -112,7 +112,7 @@ jobs:
       - name: Source gate regression tests
         run: python3 -B -m unittest scripts.test_check_no_sorry
       - name: DRAT marker regression tests
-        run: bash Test/maj7nightfix1209_marker.sh
+        run: ./Test/maj7nightfix1209_marker.sh
       - name: Save local lib build for this run's module jobs
         if: always()
         uses: actions/cache/save@v4

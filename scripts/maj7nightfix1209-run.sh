@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
+# Audit copy of the 2026-12-09 night run. The full run below uses its frozen
+# inputs, host paths, and Python environment; only --check-proof-marker is
+# portable and used by CI.
 set -u
 
 proof_marker_verified() {
-  # drat-trim redraws status lines with CR, including its final verdict.
-  grep -qE $'^\r?s VERIFIED\r?$' "$1"
+  # A redraw may leave earlier text or multiple CRs on the physical line.
+  # Require the final redraw segment to be exactly the verified verdict.
+  grep -qE $'(^|\r)s VERIFIED\r?$' "$1"
 }
 
 if [[ ${1:-} == --check-proof-marker ]]; then
