@@ -23,7 +23,7 @@ Prior Lean work by [Viswanathan et al. (2026)](https://arxiv.org/abs/2610.25341)
 
 **The main theorem is general.** For *every* odd `n ≥ 5`, strict majority on `n` bits needs strictly more attention heads than its certificate complexity suggests:
 
-> **`k(majₙ) ≥ (n+3)/2`  for all odd `n ≥ 5`**  (`maj_odd_ladder`) — one above the certificate bound `⌈n/2⌉` across the entire infinite odd-majority family, machine-checked to the kernel with no enumeration.
+> **`kw(majₙ) = kh_any(majₙ) ≥ (n+3)/2` for all odd `n ≥ 5`** (`maj_odd_ladder`) — one above the certificate bound `⌈n/2⌉` across the entire infinite odd-majority family, machine-checked to the kernel without enumerating the larger Boolean cubes.
 
 `maj₅` and `maj₇` are the first two rungs of that ladder; the rest of the library builds the machinery that makes the general bound possible:
 
@@ -47,7 +47,7 @@ Read top to bottom, the library is one argument that grows in generality. Each r
 
 **1. One head is limited.** A single hard-attention head computes Boolean `AND` and `OR` (`and_one_head`, `or_one_head`), but no single head of any internal dimension computes `XOR` (`xor_not_single_head`).
 
-**2. Parity is the yardstick, and "n heads suffice" is false.** Write `k(n)` for the least number of heads computing `parityN`. Two clean-axiom theorems bracket it: fewer than `n` heads never compute `parityN` (`parityN_requires_N_heads`, structural, no `native_decide`), and `2^(n-1)` heads always do (`parityN_achievable_with_exp_heads`, one indicator head per odd point). So `n ≤ k(n) ≤ 2^(n-1)`. At `n = 2` the ends meet (`k(2) = 2`). At `n = 3` we close the gap exactly and structurally: `k(3) = 4 = 2^(3-1)` (`parity3_head_complexity_four`) — three heads provably cannot, four can. The lower bound is not "n heads are enough"; the exponential upper bound is the real ceiling.
+**2. Parity separates the two readouts.** With an arbitrary Boolean aggregator, `kw(parity_n) = kh_any(parity_n) = n` (`parityN_witness_number_exact`, `heads_computability_iff_fixable_witnesses`). For a thresholded affine readout, two clean-axiom theorems give `n ≤ kh_aff(parity_n) ≤ 2^(n-1)`: fewer than `n` heads cannot compute parity (`parityN_requires_N_heads`, structural, no `native_decide`), and `2^(n-1)` indicator heads suffice (`parityN_achievable_with_exp_heads`). At `n = 2`, `kh_aff(parity₂) = 2`. At `n = 3`, `kh_any(parity₃) = 3`, while `kh_aff(parity₃) = 4` (`parity3_head_complexity_four`): three heads with an affine readout cannot compute parity, and four can.
 
 **3. A second, orthogonal way to fail.** Heads whose argmax stays inside windows that jointly miss a coordinate cannot compute `parityN`, with **no bound on how many heads** you use (`parityN_requires_window_union`). This is incomparable to the counting bound: `n` heads all windowed on one position still fail.
 
@@ -102,7 +102,7 @@ Which theorem is about which:
 
 **Safe to claim** (each machine-checked, in the model formalized here):
 
-- In a **single layer of hard (argmax) attention with position-local scores, deterministic smallest-index tie-breaking, and Boolean per-head outputs** over the Boolean cube: computing parity on `n` bits requires at least `n` heads, `2^(n-1)` heads suffice, and at `n = 3` the exact count is 4.
+- In a **single layer of hard (argmax) attention with position-local scores, deterministic smallest-index tie-breaking, and Boolean per-head outputs** over the Boolean cube: `kw(parity_n) = kh_any(parity_n) = n`. For a thresholded affine readout, `n ≤ kh_aff(parity_n) ≤ 2^(n-1)` and `kh_aff(parity₃) = 4`.
 - The decision-list feature number `k_DL(maj₅)` is 4 while its certificate complexity is 3 in this model.
 - Single-head expressivity in this model is **exactly** the decision-list class (`head_output_iff_fixable`).
 - At large inverse temperature `β`, a softmax head over a decision list's own score tables produces the same Boolean output as the hard head (`softmax_margin_realizes_dl`).
@@ -115,9 +115,9 @@ Which theorem is about which:
 
 ## Axiom discipline
 
-The general parity lower bound `parityN_requires_N_heads` (with `collision_exists_n` and the `parityN` compatibility lemmas), the windowed lower bound (`ParityWindow`), the general achievability upper bound (`ParityAchieve`), the whole witness-theory tower, the `maj₅`/`maj₇` results, the bridge theorem, and the softmax bridge are all proved using only the standard axioms `propext`, `Classical.choice`, `Quot.sound`, with no `native_decide`. Every headline theorem's axiom footprint is pinned by `#guard_msgs` in `AttentionLean/Axioms.lean`, and the `axiom_check` target is in the lake `defaultTargets`, so any axiom drift fails a bare `lake build`. The only exceptions, isolated by design, are the enumerated fixed-width lower bounds (the `Parity4*` modules and some `Compute` lemmas), which use `native_decide` and therefore carry generated `native_decide` axioms; those are pinned separately in `AttentionLean/AxiomsDirty.lean`.
+The general parity lower bound `parityN_requires_N_heads` (with `collision_exists_n` and the `parityN` compatibility lemmas), the windowed lower bound (`ParityWindow`), the general achievability upper bound (`ParityAchieve`), the whole witness-theory tower, the `maj₅`/`maj₇` results, the bridge theorem, and the softmax margin theorem are all proved using only the standard axioms `propext`, `Classical.choice`, `Quot.sound`, with no `native_decide`. Every headline theorem's axiom footprint is pinned by `#guard_msgs` in `AttentionLean/Axioms.lean`, and the `axiom_check` target is in the lake `defaultTargets`, so any axiom drift fails a bare `lake build`. The only exceptions, isolated by design, are the enumerated fixed-width lower bounds (the `Parity4*` modules and some `Compute` lemmas), which use `native_decide` and therefore carry generated `native_decide` axioms; those are pinned separately in `AttentionLean/AxiomsDirty.lean`.
 
-**Head complexity of parity, in one line.** Writing `k(n)` for the least number of heads computing `parityN`: `n ≤ k(n) ≤ 2^(n-1)`, both ends formal (`parityN_requires_N_heads`, `parityN_achievable_with_exp_heads`). At `n = 2` the bounds meet: `k(2) = 2` exactly. `k(3) = 4 = 2^(3-1)` exactly, fully machine-checked at the clean-axiom tier (`parity3_head_complexity_four`): three heads cannot compute parity3 (`parity3_not_achievable_with_three_heads`, a STRUCTURAL proof, no enumeration), and four heads do (`parity3_achievable_with_four_heads`). The exhaustive search (`scripts/parity_head_search.py`, 0 of 152,096 three-head multisets) stands as independent cross-evidence.
+**Head complexity of parity, in one line.** For arbitrary aggregators, `kw(parity_n) = kh_any(parity_n) = n`. For thresholded affine readouts, `n ≤ kh_aff(parity_n) ≤ 2^(n-1)`, both ends formal (`parityN_requires_N_heads`, `parityN_achievable_with_exp_heads`). At `n = 2`, `kh_aff(parity₂) = 2`. At `n = 3`, `kh_any(parity₃) = 3` but `kh_aff(parity₃) = 4 = 2^(3-1)`, fully machine-checked at the clean-axiom tier (`parity3_head_complexity_four`): three heads with an affine readout cannot compute parity3 (`parity3_not_achievable_with_three_heads`, a structural proof without enumeration), and four heads do (`parity3_achievable_with_four_heads`). The exhaustive search (`scripts/parity_head_search.py`, 0 of 152,096 three-head multisets) stands as independent cross-evidence for the affine lower bound.
 
 ## Witness separation: a general lower-bound principle
 
@@ -148,31 +148,31 @@ The same kernel instantiates outside attention: `potential_separation_fails` sho
 | `AttentionLean.ParityWindow` | `collision_of_fixableK` | t-coordinate generalisation of the collision lemma: `k` functions, each constant after pinning ≤ `t` coordinates on any subcube (`FixableK`), admit an opposite-parity agreeing pair whenever `k·t` is below the free-coordinate count. `Fixable` embeds at `t = 1` (`fixable_fixableK`). |
 | `AttentionLean.ParityAchieve` | `parityN_achievable_with_exp_heads` | **General achievability (upper bound).** For every `n`, `2^(n-1)` hard-attention heads through a thresholded affine readout compute `parityN` — one indicator head per odd-parity point (`indicatorHead`, `indicatorHead_computes`, `card_odd_points`), unit weights, zero bias. The readout shape is verbatim the positive complement of `parityN_requires_N_heads`. Axioms: `propext`, `Classical.choice`, `Quot.sound`, no `native_decide`. |
 | `AttentionLean.ParityAchieve` | `parity2_achievable_with_two_heads` | The `n = 2` instance: with the lower bound at `n = 2`, the exact head complexity of parity2 is 2. |
-| `AttentionLean.Parity3Clean` | `parity3_not_achievable_with_three_heads` | **Clean-tier three-head insufficiency.** No 3-head configuration of any internal dimension computes parity3 — structural proof (fixability ⇒ half-cube constancy + face line-constancy; decidable face classification; three-case kill), no enumeration. Axioms: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`. |
-| `AttentionLean.Parity3Clean` | `parity3_head_complexity_four` | **k(3) = 4 exactly**, both halves clean: the insufficiency above paired with `parity3_achievable_with_four_heads` (instance of the `2^(n-1)` construction at `n = 3`). |
+| `AttentionLean.Parity3Clean` | `parity3_not_achievable_with_three_heads` | **Clean-tier three-head insufficiency.** No 3-head configuration of any internal dimension with a thresholded affine readout computes parity3 — structural proof (fixability ⇒ half-cube constancy + face line-constancy; decidable face classification; three-case kill), no enumeration. Axioms: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`. |
+| `AttentionLean.Parity3Clean` | `parity3_head_complexity_four` | **kh_aff(parity₃) = 4 exactly**, both halves clean: the insufficiency above paired with `parity3_achievable_with_four_heads` (instance of the `2^(n-1)` construction at `n = 3`). |
 | `AttentionLean.WitnessSeparation` | `witness_separation_fails` | **The collision ⇒ non-computation kernel** (axioms: `Quot.sound` alone): witnesses agreeing on two states a target separates admit NO aggregator computing the target. `Parity3Clean.kill3` routes through it; `parity3_indicator_heads_cannot_separate` reconstructs the antipode kill with concrete heads for EVERY aggregator; `potential_separation_fails` + `rank_potentials_cannot_see_flag` instantiate it for monotone potentials over a preorder. |
 | `AttentionLean.WitnessTheory` | `witness_computable_iff_refines` | **Characterization**: some aggregator computes the target iff the witness map refines it (target constant on witness-fibres). The refutation kernel is its one-pair contrapositive. |
 | `AttentionLean.WitnessTheory` | `witness_counting_bound` | **Information-capacity lower bound**: finite witness values + target injective on `A` ⇒ `|A| ≤ |V|^k`. Tight instance: identity on `Fin 4` — one Bool witness provably fails, two provably suffice. Scope: high-image targets only; does not subsume the parity bound. |
 | `AttentionLean.WitnessTheory` | `fixable_witnesses_lower_bound` | **Sensitivity lower bound (the general theorem behind the parity bound)**: an everywhere-sensitive target on `n` Boolean coordinates is computed by no aggregator over `k < n` `Fixable` witnesses. `parityN_requires_N_heads` recovered verbatim as a corollary (`parityN_requires_N_heads_of_witness_theory`); strictly more general in the aggregator. |
 | `AttentionLean.WitnessEmbedding` | `restriction_embedding_lower_bound` | **Embedding lower bound**: a target with a restriction that is everywhere-sensitive on `m` free coordinates is computed by no aggregator over `k < m` `Fixable` witnesses. Crux: fixability survives restriction (`fixable_restrict`). Instance: inner product mod 2 on `2m` bits — provably NOT everywhere-sensitive, yet embeds parity on the even coordinates, so it needs ≥ m fixable witnesses (`ip2_needs_m_fixable_witnesses`). Reach note: monotone targets (e.g. majority) are OUT. |
-| `AttentionLean.WitnessMajority` | `maj_needs_half_fixable_witnesses` | **Majority settled HARD**: any aggregator over `k` fixable witnesses with `2k < n` fails against strict majority — `k(maj_n) ≥ ⌈n/2⌉` — via the subcube-nonconstancy bound `fixable_witnesses_lower_bound_of_nonconstant`. Upper bracket: `n` fixable dictators + `maj` as aggregator compute it (`maj_computable_by_n_fixable`); exact `k(maj)` in `[⌈n/2⌉, n]` open in general. |
-| `AttentionLean.WitnessTightness` | `maj3_witness_number_exact` | **Tightness**: exact witness numbers — `k(maj₃) = 2` (construction `maj₃ = (x₀ ∨ (x₁∧x₂)) ∧ ¬(x₀ ∧ ¬x₁ ∧ ¬x₂)`), `k(parity_n) = n` (`parityN_witness_number_exact`), `k(ip2) = m` (`ip2_witness_number_exact`). General `k(T) = minCert(T)` open; `maj₅` (k ∈ {3,4}) is the smallest open case at this point. |
+| `AttentionLean.WitnessMajority` | `maj_needs_half_fixable_witnesses` | **Majority settled HARD**: any aggregator over `k` fixable witnesses with `2k < n` fails against strict majority — `kw(maj_n) ≥ ⌈n/2⌉` — via the subcube-nonconstancy bound `fixable_witnesses_lower_bound_of_nonconstant`. Upper bracket: `n` fixable dictators + `maj` as aggregator compute it (`maj_computable_by_n_fixable`); exact `kw(maj)` in `[⌈n/2⌉, n]` open in general. |
+| `AttentionLean.WitnessTightness` | `maj3_witness_number_exact` | **Tightness**: exact witness numbers — `kw(maj₃) = 2` (construction `maj₃ = (x₀ ∨ (x₁∧x₂)) ∧ ¬(x₀ ∧ ¬x₁ ∧ ¬x₂)`), `kw(parity_n) = n` (`parityN_witness_number_exact`), `kw(ip2) = m` (`ip2_witness_number_exact`). General `kw(T) = minCert(T)` open; `maj₅` (`kw(maj₅) ∈ {3,4}`) is the smallest open case at this point. |
 | `AttentionLean.WitnessMaj5` | `maj5_witness_bracket` | **Earlier maj₅ bracket**: four fixable witnesses compute maj₅ and two fail. The later Lean theorem proves `kw(maj₅) = 4`. The script's `|Fixable(4)| = 1050` count is external evidence, not used by that theorem. |
-| `AttentionLean.WitnessMaj5Lower` | `maj5_reduction` | **The k(maj₅) ≥ 4 reduction, formalized**: any three fixable witnesses computing maj₅ have pairwise-distinct signed constancy directions (`maj5_shared_face_kill`, `maj5_W1W2_not_completable`) and unanimous signs when distinct (`maj5_mixed_signs_kill`). The structural spine of the in-kernel proof. |
-| `AttentionLean.FixableNormalForm` | `fixable_iff_dl` | **The classification of fixable witnesses**: `Fixable` = decision lists, both directions. Kernel-verified oracle: `card_fixable3` — \|Fixable(3)\| = 96, the priority-function count. R4a of the k(maj₅) ≥ 4 program. |
+| `AttentionLean.WitnessMaj5Lower` | `maj5_reduction` | **The `kw(maj₅) ≥ 4` reduction, formalized**: any three fixable witnesses computing maj₅ have pairwise-distinct signed constancy directions (`maj5_shared_face_kill`, `maj5_W1W2_not_completable`) and unanimous signs when distinct (`maj5_mixed_signs_kill`). The structural spine of the in-kernel proof. |
+| `AttentionLean.FixableNormalForm` | `fixable_iff_dl` | **The classification of fixable witnesses**: `Fixable` = decision lists, both directions. Kernel-verified oracle: `card_fixable3` — \|Fixable(3)\| = 96, the priority-function count. R4a of the `kw(maj₅) ≥ 4` program. |
 | `AttentionLean.ThresholdCatalog` | `T2_refining_pair_classified` | **L1 — the threshold catalogs, classified in the kernel**: every ordered fixable pair refining T₂⁴ is one of the 24 catalog pairs, and dually for T₃⁴ (`T3_refining_pair_classified`). Soundness (`catalog_sound`/`catalog3_sound`) + in-kernel \|R2\| = \|R3\| = 24 oracles. The combinatorial engine behind the in-kernel `maj₅` proof. |
 | `AttentionLean.WitnessMaj5Exact` | `maj5_witness_number_exact` | **`kw(maj₅) = 4` in Lean**: no three fixable witnesses compute maj₅ (`maj5_no_three_fixable_witnesses`), and four do. The proof uses structural reduction, face catalogs, and kernel `decide` over finite parameter sets. |
-| `AttentionLean.WitnessMaj5Heads` | `maj5_requires_four_heads` | **maj₅ requires four hard-attention heads**: no 3 heads + thresholded affine readout compute strict majority on 5 bits — the attention face of k(maj₅) = 4, by instantiating `maj5_no_three_fixable_witnesses` with `headOutput_fixable` (no sensitivity argument applies: maj₅ is not everywhere-sensitive). Non-vacuity: three concrete indicator heads fail against EVERY aggregator. |
-| `AttentionLean.WitnessMaj5HeadsExact` | `maj5_head_number_exact` | **k_heads(maj₅) = 4, exact**: four hard-attention heads + the linear-threshold readout `v₀+v₁+2v₂+2v₃ > 3/2` compute maj₅, and three cannot. Positive side (S1): each shipped witness `maj5W1..W4` is a five-literal decision list realized by a `tableHead` (indicatorHead pattern, dimension 2). |
+| `AttentionLean.WitnessMaj5Heads` | `maj5_requires_four_heads` | **maj₅ requires four hard-attention heads**: no 3 heads + thresholded affine readout compute strict majority on 5 bits — the attention face of `kw(maj₅) = 4`, by instantiating `maj5_no_three_fixable_witnesses` with `headOutput_fixable` (no sensitivity argument applies: maj₅ is not everywhere-sensitive). Non-vacuity: three concrete indicator heads fail against EVERY aggregator. |
+| `AttentionLean.WitnessMaj5HeadsExact` | `maj5_head_number_exact` | **kh_aff(maj₅) = 4, exact**: four hard-attention heads + the linear-threshold readout `v₀+v₁+2v₂+2v₃ > 3/2` compute maj₅, and three cannot. Positive side (S1): each shipped witness `maj5W1..W4` is a five-literal decision list realized by a `tableHead` (indicatorHead pattern, dimension 2). |
 | `AttentionLean.DecisionListHeads` | `head_output_iff_fixable` | **The bridge theorem**: a Boolean function is a hard-attention head output iff it is Fixable iff it is a decision list. Forward: general DL→head realization (`dl_realizable_by_head`, dimension 2 always suffices). Reverse: `headOutput_fixable`. Consequence: `heads_computability_iff_fixable_witnesses` — for arbitrary aggregators, k-head computability = k-witness computability. |
 | `AttentionLean.WitnessMaj7Bracket` | `maj7_witness_bracket` | Earlier `4 ≤ kw(maj₇) ≤ 6`: six explicit fixable witnesses and an arbitrary Boolean aggregator compute maj₇. The later Lean bracket is `[5, 6]`; exactly six is conditional on external five-witness UNSAT. |
 | `AttentionLean.WitnessMaj7Bracket` | `maj7_head_bracket` | Earlier `4 ≤ kh_any(maj₇) ≤ 6`: six hard heads with an arbitrary Boolean aggregator compute maj₇. The later Lean bracket is `[5, 6]`; exactly six is conditional on external five-witness UNSAT. |
 | `AttentionLean.WitnessMaj7Lower` | `maj_witness_descent` | **The witness-killing descent (the smarter lemma)**: `k+1` fixable witnesses computing maj on `n+2` bits yield `k` fixable witnesses computing maj on `n` bits — the first witness's constant half-cube plus one opposite-valued pin is a balanced double pin, so majority descends and the pinned witness dies (`fixable_restrict` keeps the rest fixable). Purely structural. |
-| `AttentionLean.WitnessMaj7Lower` | `maj7_no_four_fixable_witnesses` | **k(maj₇) ≥ 5**: four fixable witnesses cannot compute strict majority on 7 bits — one descent step lands on the in-kernel `maj5_no_three_fixable_witnesses`. No enumeration over the 7-cube. |
+| `AttentionLean.WitnessMaj7Lower` | `maj7_no_four_fixable_witnesses` | **kw(maj₇) ≥ 5**: four fixable witnesses cannot compute strict majority on 7 bits — one descent step lands on the in-kernel `maj5_no_three_fixable_witnesses`. No enumeration over the 7-cube. |
 | `AttentionLean.WitnessMaj7Lower` | `maj7_witness_bracket_tight` | Lean proves `5 ≤ kw(maj₇) ≤ 6`. Exactly six is conditional on external five-witness UNSAT. |
 | `AttentionLean.WitnessMaj7Lower` | `maj7_head_bracket_tight` | Lean proves `5 ≤ kh_any(maj₇) ≤ 6` with an arbitrary Boolean aggregator. Exactly six is conditional on external five-witness UNSAT. |
-| `AttentionLean.WitnessMaj7Lower` | `maj_odd_ladder` | **The odd-majority ladder**: for every `j`, no `j+3` fixable witnesses compute maj on `2j+5` bits — the descent iterated from the maj₅ base. Reads off `k(maj_n) ≥ (n+3)/2` for odd `n ≥ 5`, beating the certificate bound `⌈n/2⌉` by one everywhere on the ladder. |
-| `AttentionLean.SoftmaxMargin` | `softmax_margin_realizes_dl` | **The hard → soft attention bridge**: for large enough inverse temperature `β` (`(card − 1) · exp(−β) < 1`), the thresholded *softmax* read over a decision list's own `pscore`/`pread` tables computes `P.eval` on every input — the soft-attention counterpart of the hard `priorityDL_realizable`. Backed by the abstract `softmax_margin_realizes_argmax_sign` (softmax realizes the argmax sign under a positive score margin `γ`). **Honest scope**: Boolean-output / sign agreement at finite `β` under the `γ = 1` integer-score margin, NOT exact equality of the soft value with the hard selected read (false at finite `β` — softmax always mixes). Finite `Real.exp` inequalities only; no limits, no `native_decide`. |
+| `AttentionLean.WitnessMaj7Lower` | `maj_odd_ladder` | **The odd-majority ladder**: for every `j`, no `j+3` fixable witnesses compute maj on `2j+5` bits — the descent iterated from the maj₅ base. Reads off `kw(maj_n) ≥ (n+3)/2` for odd `n ≥ 5`, beating the certificate bound `⌈n/2⌉` by one everywhere on the ladder. |
+| `AttentionLean.SoftmaxMargin` | `softmax_margin_realizes_dl` | **Softmax realization of decision lists**: for large enough inverse temperature `β` (`(card − 1) · exp(−β) < 1`), the thresholded *softmax* read over a decision list's own `pscore`/`pread` tables computes `P.eval` on every input — the soft-attention counterpart of the hard `priorityDL_realizable`. Backed by the abstract `softmax_margin_realizes_argmax_sign` (softmax realizes the argmax sign under a positive score margin `γ`). **Honest scope**: Boolean-output / sign agreement at finite `β` under the `γ = 1` integer-score margin, NOT exact equality of the soft value with the hard selected read (false at finite `β` — softmax always mixes). Finite `Real.exp` inequalities only; no limits, no `native_decide`. |
 | `AttentionLean.Parity4Main` | `parity4_requires_four_heads` | Enumerated `n = 4` case: no 3 heads compute parity on 4 bits. Proved by `native_decide`, so it carries generated `native_decide` axioms. |
 | `AttentionLean.ParitySmall` | `parity3_requires_three_heads` | Enumerated `n = 3` case: no 2 heads compute parity on 3 bits. Proved by `native_decide`, so it carries generated `native_decide` axioms. |
 
@@ -185,7 +185,7 @@ flowchart TD
     D["Defs / Compute<br/>HardAttentionHead, headOutput"] --> PN["ParityN<br/>Fixable, headOutput_fixable,<br/>parityN_requires_N_heads"]
     PN --> PW["ParityWindow<br/>windowed lower bound"]
     PN --> PA["ParityAchieve<br/>2^(n-1) upper bound"]
-    PA --> P3["Parity3Clean<br/>k(3) = 4 exact"]
+    PA --> P3["Parity3Clean<br/>kh_aff(parity₃) = 4 exact"]
     PA --> WS["WitnessSeparation<br/>collision ⇒ non-computation"]
     WS --> WT["WitnessTheory<br/>refinement characterization,<br/>fixable_witnesses_lower_bound"]
     WT --> WM["WitnessEmbedding / WitnessMajority / WitnessTightness<br/>ip2, maj ≥ ⌈n/2⌉, exact small cases"]
@@ -194,7 +194,7 @@ flowchart TD
     M5H --> DL["DecisionListHeads<br/>head_output_iff_fixable — THE BRIDGE<br/>kh_any = kw"]
     DL --> M7["WitnessMaj7Bracket<br/>4 ≤ kh_any(maj₇) ≤ 6"]
     M7 --> M7L["WitnessMaj7Lower<br/>witness-killing descent:<br/>5 ≤ kh_any(maj₇) ≤ 6 + odd ladder"]
-    DL --> SM["SoftmaxMargin<br/>hard → soft, Boolean-output level"]
+    DL --> SM["SoftmaxMargin<br/>softmax decision-list realization"]
 ```
 
 (The concrete import chain is currently linear through the `maj₅` modules — in particular `DecisionListHeads` sits downstream of `WitnessMaj5HeadsExact`, even though the bridge theorem is logically more general. A possible future refactor extracts the generic decision-list head realization below the `maj₅` construction; it would change imports only, no statements.)
@@ -211,23 +211,23 @@ AttentionLean/
 ├── ParityNCompat.lean: parityN compatibility / bridge lemmas
 ├── ParityWindow.lean:  t-fixable generalisation + windowed lower bound (parityN_requires_window_union)
 ├── ParityAchieve.lean: general achievability upper bound (parityN_achievable_with_exp_heads)
-├── Parity3Clean.lean:  clean-tier 3-head insufficiency for parity3 (k(3) = 4 exact)
+├── Parity3Clean.lean:  clean-tier 3-head insufficiency for parity3 (kh_aff(parity₃) = 4 exact)
 ├── WitnessSeparation.lean: abstract collision ⇒ non-computation kernel + two instances
 ├── WitnessTheory.lean: computability characterization + counting & fixable lower bounds
 ├── WitnessEmbedding.lean: restriction/embedding lower bound + inner-product instance
 ├── WitnessMajority.lean: subcube-nonconstancy bound; majority needs ≥ ⌈n/2⌉ witnesses
 ├── WitnessTightness.lean: exact witness numbers (maj₃ = 2, parity = n, ip2 = m)
-├── WitnessMaj5.lean:   k(maj₅) = 4 — witness number exceeds certificate complexity (bracket)
-├── WitnessMaj5Lower.lean: structural reduction toward the k(maj₅) ≥ 4 formalization
+├── WitnessMaj5.lean:   kw(maj₅) = 4 — witness number exceeds certificate complexity (bracket)
+├── WitnessMaj5Lower.lean: structural reduction toward the kw(maj₅) ≥ 4 formalization
 ├── FixableNormalForm.lean: Fixable = decision lists (R4a) + catalog-cascade openers
 ├── ThresholdCatalog.lean: L1 — the 24-pair threshold catalogs, kernel-classified
-├── WitnessMaj5Exact.lean: k(maj₅) = 4 fully in the kernel (L2-L4 closed)
+├── WitnessMaj5Exact.lean: kw(maj₅) = 4 fully in the kernel (L2-L4 closed)
 ├── WitnessMaj5Heads.lean: maj₅ requires four hard-attention heads
-├── WitnessMaj5HeadsExact.lean: four heads suffice — k_heads(maj₅) = 4 exact
+├── WitnessMaj5HeadsExact.lean: four heads suffice — kh_aff(maj₅) = 4 exact
 ├── DecisionListHeads.lean: bridge theorem — Fixable = decision lists = head outputs
-├── WitnessMaj7Bracket.lean: maj₇ bracket 4 ≤ k ≤ 6 (witness and head forms)
+├── WitnessMaj7Bracket.lean: maj₇ bracket 4 ≤ kw = kh_any ≤ 6
 ├── WitnessMaj7Lower.lean: witness-killing descent — maj₇ bracket tightened to [5, 6] + odd ladder
-├── SoftmaxMargin.lean: hard → soft bridge — softmax realizes decision lists at large β
+├── SoftmaxMargin.lean: softmax decision-list realization at large β
 ├── Axioms.lean:        the build-gated axiom transcript (clean-tier theorems, #guard_msgs pinned)
 ├── AxiomsDirty.lean:   pinned footprints for the native_decide (enumerated) lower bounds
 ├── ParitySmall.lean:   enumerated n=3 lower bound (parity3_requires_three_heads)
@@ -256,7 +256,7 @@ The Python gate checks `AttentionLean/` and `AttentionLean.lean` by default; pas
 
 The Lean proofs stand on their own. As an *independent*, non-Lean confirmation of the sharpest counting claims, `scripts/` holds brute-force search programs in plain Python. They agree with the kernel and were the empirical scaffolding before the structural proofs replaced them.
 
-- **`parity_head_search.py`** — enumerates all three-head multisets against `parity3`: **0 of 152,096** compute it, cross-checking the `k(3) = 4` lower bound (`parity3_not_achievable_with_three_heads`).
+- **`parity_head_search.py`** — enumerates all three-head multisets against `parity3`: **0 of 152,096** compute it, cross-checking the `kh_aff(parity₃) = 4` lower bound (`parity3_not_achievable_with_three_heads`).
 - **`maj5_witness_search.py`** — exhaustively searches the exact `|Fixable(4)| = 1050` class for three fixable witnesses computing `maj₅` and finds none, the empirical form of `maj5_no_three_fixable_witnesses`. The kernel proof in `WitnessMaj5Exact.lean` later retired this dependency; the script remains as an outside check.
 - **`maj5_case_kill_oracle.py`** — generates and independently verifies the case-kill hitting lists / bad lists that the in-kernel `maj₅` cascade (`case2_dead`, `case3_dead`) consumes.
 
@@ -270,7 +270,7 @@ MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Ben Cassie.
 
 `head_output_iff_fixable` (`DecisionListHeads.lean`) closes the characterization of single-head expressivity: a Boolean function on n bits is the output of some hard-attention head **iff** it is `Fixable` **iff** (by `fixable_iff_dl`) it is a decision list. Consequently (`heads_computability_iff_fixable_witnesses`), for arbitrary aggregators, computability by k heads coincides with computability by k `Fixable` witnesses: every witness-number upper bound transfers to heads (dimension 2 suffices), and every head-count lower bound is provable in witness space. Caveat: with a thresholded affine readout on the head side, upper bounds transfer only when the witness-side aggregator is itself threshold-affine.
 
-The softmax bridge (`SoftmaxMargin.lean`) transfers positive decision-list constructions: softmax on their score tables gives the same Boolean outputs at large `β` under a positive margin. It gives no softmax lower bound or class equality. In the hard model, `kw(parity_n) = kh_any(parity_n) = n`, while `kh_aff(parity_n)` has lower bound `n` and upper bound `2^(n-1)`; `kw(maj₅) = kh_any(maj₅) = kh_aff(maj₅) = 4`. Lean proves `kw(maj₇) = kh_any(maj₇) ∈ [5, 6]`. Exactly six is conditional on the external five-witness UNSAT result.
+The softmax margin construction (`SoftmaxMargin.lean`) realizes decision lists: softmax on their score tables gives the same Boolean outputs at large `β` under a positive margin. It gives no softmax lower bound or class equality. In the hard model, `kw(parity_n) = kh_any(parity_n) = n`, while `kh_aff(parity_n)` has lower bound `n` and upper bound `2^(n-1)`; `kw(maj₅) = kh_any(maj₅) = kh_aff(maj₅) = 4`. Lean proves `kw(maj₇) = kh_any(maj₇) ∈ [5, 6]`. Exactly six is conditional on the external five-witness UNSAT result.
 
 ---
 
