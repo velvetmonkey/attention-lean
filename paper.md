@@ -1,4 +1,4 @@
-# Witness Separation for Hard and Soft Attention over Boolean Cubes: A Machine-Checked Expressivity Theory in Lean 4
+# Witness Separation for Position-Local Boolean Hard Attention: Lean 4 Proofs and a Softmax Construction
 
 Ben Cassie  
 Independent Researcher  
@@ -17,7 +17,7 @@ We present `attention-lean`, a Lean 4 / Mathlib library for a fixed-query, posit
 
 Attention-based architectures dominate applied machine learning, and a growing theory literature asks what individual attention layers can and cannot compute. This paper contributes a small, fully machine-checked corner of that programme: exact head-count bounds for a *specific, deliberately narrow* model — single-layer, unique-argmax ("hard") attention over fixed-length Boolean inputs, with per-head Boolean outputs combined by a thresholded affine readout.
 
-The scope caveat comes first, because the temptation to over-read such results is real. Nothing in this paper is a statement about transformers as deployed. We do reach soft (finite-temperature softmax) attention, but only at the level of Boolean outputs in a positive-margin regime (Section 6); exact soft-attention values, multiple layers, positional encodings beyond the token embedding, numerical precision, and learned behaviour are all out of scope. When we write "majority on five bits requires four heads," the claim is a theorem about the model of Section 2 and nothing larger. What the narrowness buys is completeness: within the model, the bounds are exact, the expressivity class of a single head is characterised exactly, and every claim is checked by the Lean kernel down to a fixed three-axiom footprint.
+The hard-head bounds concern the model of Section 2. The softmax theorem in Section 6 realizes decision-list outputs under a positive margin. It gives no softmax lower bound or class equality. Multiple layers, richer values and learned behaviour lie outside these theorems. Within the hard model, Lean characterises one-head outputs and checks the stated bounds with pinned axiom footprints.
 
 The library's contributions:
 

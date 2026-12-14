@@ -45,7 +45,7 @@ That one equivalence is the hinge of the whole library. It converts a question a
 
 Read top to bottom, the library is one argument that grows in generality. Each rung is machine-checked; the honest scope of each is stated where it lands.
 
-**1. One head is weak.** A single hard-attention head computes Boolean `AND` and `OR` (`and_one_head`, `or_one_head`), but no single head of any internal dimension computes `XOR` (`xor_not_single_head`). The first separation: attention heads are not universal one at a time.
+**1. One head is limited.** A single hard-attention head computes Boolean `AND` and `OR` (`and_one_head`, `or_one_head`), but no single head of any internal dimension computes `XOR` (`xor_not_single_head`).
 
 **2. Parity is the yardstick, and "n heads suffice" is false.** Write `k(n)` for the least number of heads computing `parityN`. Two clean-axiom theorems bracket it: fewer than `n` heads never compute `parityN` (`parityN_requires_N_heads`, structural, no `native_decide`), and `2^(n-1)` heads always do (`parityN_achievable_with_exp_heads`, one indicator head per odd point). So `n ≤ k(n) ≤ 2^(n-1)`. At `n = 2` the ends meet (`k(2) = 2`). At `n = 3` we close the gap exactly and structurally: `k(3) = 4 = 2^(3-1)` (`parity3_head_complexity_four`) — three heads provably cannot, four can. The lower bound is not "n heads are enough"; the exponential upper bound is the real ceiling.
 
