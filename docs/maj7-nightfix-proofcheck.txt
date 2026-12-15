@@ -6,7 +6,9 @@ CNF: 31552 variables, 173901 clauses
 These are short excerpts transcribed from the external run's drat-trim logs.
 Carriage returns before progress lines and "s VERIFIED" are normalized to
 newlines. The multi-gigabyte DRAT files are not included here; this is a
-record of the checks, not a certificate that can be replayed from the repo.
+record of the checks. Authorized users can obtain the files from the private
+archive and replay them from a fresh clone using maj7-sat-attempt.md. There
+is currently no public certificate download.
 
 CaDiCaL 195 DRAT, SHA-256:
 b43432fd850296f62f6d36d8a0dc6d83d72548d14566e8e4b8080668780e1490
@@ -39,4 +41,5 @@ Run marker: UNSAT certificate verification failed
 The run marker parser matched only lines beginning with "s VERIFIED". In the
 original drat-trim output that text was preceded by a carriage return, so
 the parser reported failure even though the checker exited 0 and printed
-"s VERIFIED". The original logs and certificates live outside this repo.
+"s VERIFIED". The certificates are in the private archive described in
+maj7-sat-attempt.md; the original logs also live outside this repo.

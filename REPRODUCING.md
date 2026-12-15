@@ -99,7 +99,7 @@ python3 -m venv .venv
 `scripts/maj7_witness_sat.py` is the original encoder, with the maj5/3 CNF
 control and strong-face controls. `scripts/maj7_witness_sat_sb.py` is the
 frozen symmetry-breaking encoder used for the maj7/5 UNSAT result. The exact
-CNF generation, hashes, archived DRAT locations, and replay commands are in
+CNF generation, hashes, archive access requirements, and replay commands are in
 [`docs/maj7-sat-attempt.md`](docs/maj7-sat-attempt.md). These experiments do
 not change the Lean-checked `k(maj₇) ∈ [5, 6]` bracket.
 

@@ -78,8 +78,13 @@ A separate frozen run has now used that approach. Its
 maj7/5 CNF (31,552 variables, 173,901 clauses; SHA-256
 `48363701e52db30b75c51af6a7937182c6b6c5b39cf7b2a5b5d601a95949765d`)
 adds witness-order, input-coordinate, and global-complement symmetry clauses.
-The exact frozen encoder is `scripts/maj7_witness_sat_sb.py` (SHA-256
-`e15c9e80ec99af6906ed2d52c3ae3813215ba8a768102542ee925b367551b8fa`).
+The proof run used `scripts/maj7_witness_sat_sb.py` from commit `24b7ca5` at SHA-256
+`e15c9e80ec99af6906ed2d52c3ae3813215ba8a768102542ee925b367551b8fa`.
+The current script has SHA-256
+`b9207b5cc99f392f6a770c6c5707658f5aa6975c919ce7ff11a183a0b47c5a71`:
+it adds a guard against requesting essential-witness clauses without
+separation. The default `build(7, 5)` path is unchanged and produces the same
+CNF hash.
 From the repository root, regenerate the DIMACS without starting a solver:
 
 ```sh
@@ -89,8 +94,8 @@ PYTHONPATH=scripts .venv/bin/python -c 'from maj7_witness_sat_sb import build; b
 sha256sum scripts/maj7_witness_sat_sb.py maj7-nightfix.cnf
 ```
 
-The frozen run used `python-sat 1.9.dev26`. The recipe produces the frozen
-CNF hash above.
+The frozen run used `python-sat 1.9.dev26`. The recipe produces the current
+source hash and the frozen CNF hash above.
 
 The full controls passed before launch, including the projected Fixable counts,
 both planted rejections, maj7/6 and maj5/4 SAT, and maj5/3 UNSAT. The frozen
@@ -108,13 +113,12 @@ contradictory run markers are recorded in
 The run's own verification markers say failure because its parser expected
 `s VERIFIED` at the start of a line, but `drat-trim` preceded it with a
 carriage return. The exit codes and raw logs were checked in the original run;
-the multi-gigabyte certificates are not in this repository, so their
-verification remains externally attested rather than independently rerunnable
-from this checkout.
+the certificates are held in a private archive outside this repository. An
+authorized user can replay the checks from a fresh clone using the steps below.
+There is currently no public certificate download for other users.
 
-The external proofcheck logs attest UNSAT for the frozen CNF, but the omitted
-DRAT files prevent replaying that verification from this repository. The
-coordinate and global-complement reductions are mathematical symmetry
+The proofcheck logs attest UNSAT for the frozen CNF. The coordinate and
+global-complement reductions are mathematical symmetry
 arguments; there is no corresponding Lean theorem in this repository yet.
 Those reductions and the SAT-to-Fixable soundness bridge need formal proofs
 before claiming `k(maj7) = 6` in Lean. The repository's kernel bracket remains
@@ -122,16 +126,23 @@ before claiming `k(maj7) = 6` in Lean. The repository's kernel bracket remains
 
 ### Replay the archived DRAT certificates
 
-The certificates are stored on the archive host at
-`/mnt/scratch/archive/reports-1209/maj7nightfix1209-cadical.drat` and
-`/mnt/scratch/archive/reports-1209/maj7nightfix1209-kissat.drat`. The
-`/home/monkey/reports/` paths in the run logs are symlinks to these files.
-From a fresh clone **on that host**, first generate `maj7-nightfix.cnf` with
-the recipe above, then copy and check the certificates:
+Current availability is **host-only**: the two certificates are in a private
+archive and are not included in the repository or a public download. An
+authorized user must obtain `maj7nightfix1209-cadical.drat` and
+`maj7nightfix1209-kissat.drat` from the archive custodian. A fresh clone on
+the archive host can use the local archive directory; another machine needs
+copies of both files. Public distribution of the roughly 3.4 GB archive is
+pending a project-owner decision.
+
+From a fresh clone, first generate `maj7-nightfix.cnf` with the recipe above.
+Set `MAJ7_DRAT_ARCHIVE` to the directory containing the two certificates, then
+copy and check them:
 
 ```sh
 set -e
-cp /mnt/scratch/archive/reports-1209/maj7nightfix1209-*.drat .
+test -n "${MAJ7_DRAT_ARCHIVE:?Set MAJ7_DRAT_ARCHIVE to the certificate directory}"
+cp "$MAJ7_DRAT_ARCHIVE"/maj7nightfix1209-cadical.drat .
+cp "$MAJ7_DRAT_ARCHIVE"/maj7nightfix1209-kissat.drat .
 sha256sum -c <<'HASHES'
 48363701e52db30b75c51af6a7937182c6b6c5b39cf7b2a5b5d601a95949765d  maj7-nightfix.cnf
 b43432fd850296f62f6d36d8a0dc6d83d72548d14566e8e4b8080668780e1490  maj7nightfix1209-cadical.drat
@@ -148,7 +159,7 @@ tr '\r' '\n' < kissat-proofcheck.log | grep -Fx 's VERIFIED'
 ```
 
 Both `drat-trim` commands must exit 0 and print `s VERIFIED` in their
-normalized logs. On another machine, transfer the two files from the same
-archive paths before running the hash and replay commands; access to that
-archive is required. The certificates total about 3.4 GB, and the original
-checks took about 30 and 63 minutes respectively.
+normalized logs. The recorded verification times were 3784.683 seconds
+(about 63 minutes) for CaDiCaL and 1827.732 seconds (about 30 minutes) for
+Kissat. A fresh clone without access to the private archive cannot replay
+these checks yet.
