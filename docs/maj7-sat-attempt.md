@@ -124,8 +124,10 @@ archive and are not included in the repository or a public download. An
 authorized user must obtain `maj7nightfix1209-cadical.drat` and
 `maj7nightfix1209-kissat.drat` from the archive custodian. A fresh clone on
 the archive host can use the local archive directory; another machine needs
-copies of both files. Public distribution of the roughly 3.4 GB archive is
-pending a project-owner decision.
+copies of both files. On the archive host, set
+`MAJ7_DRAT_ARCHIVE=/mnt/scratch/archive/reports-1209`; elsewhere, point it
+to the directory where the custodian-supplied copies were placed. Public
+distribution of the roughly 3.4 GB archive is pending a project-owner decision.
 
 From a fresh clone, first generate `maj7-nightfix.cnf` with the recipe above.
 Set `MAJ7_DRAT_ARCHIVE` to the directory containing the two certificates, then
