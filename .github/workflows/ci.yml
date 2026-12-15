@@ -105,6 +105,13 @@ jobs:
             --trusted-replayed trusted-replayed.json
       - name: Adequacy CLI regression tests
         run: lake test
+      - name: Check frozen maj7 DIMACS hash
+        run: |
+          set -o pipefail
+          expected=48363701e52db30b75c51af6a7937182c6b6c5b39cf7b2a5b5d601a95949765d
+          actual=$(lake env lean --run Test/Maj7Dimacs.lean | sha256sum)
+          echo "$actual"
+          test "${actual%% *}" = "$expected"
       - name: Axiom footprint gate
         run: lake exe axiom_check
       - name: No sorry or new axioms in the library
@@ -112,7 +119,7 @@ jobs:
       - name: Source gate regression tests
         run: python3 -B -m unittest scripts.test_check_no_sorry
       - name: DRAT marker regression tests
-        run: bash Test/maj7nightfix1209_marker.sh
+        run: ./Test/maj7nightfix1209_marker.sh
       - name: Save local lib build for this run's module jobs
         if: always()
         uses: actions/cache/save@v4

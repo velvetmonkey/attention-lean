@@ -117,13 +117,6 @@ the certificates are held in a private archive outside this repository. An
 authorized user can replay the checks from a fresh clone using the steps below.
 There is currently no public certificate download for other users.
 
-The proofcheck logs attest UNSAT for the frozen CNF. The coordinate and
-global-complement reductions are mathematical symmetry
-arguments; there is no corresponding Lean theorem in this repository yet.
-Those reductions and the SAT-to-Fixable soundness bridge need formal proofs
-before claiming `k(maj7) = 6` in Lean. The repository's kernel bracket remains
-`[5, 6]`.
-
 ### Replay the archived DRAT certificates
 
 Current availability is **host-only**: the two certificates are in a private
@@ -163,3 +156,45 @@ normalized logs. The recorded verification times were 3784.683 seconds
 (about 63 minutes) for CaDiCaL and 1827.732 seconds (about 30 minutes) for
 Kissat. A fresh clone without access to the private archive cannot replay
 these checks yet.
+
+## Lean encoding proof (2026-12-13)
+
+`Maj7SAT.encoding_iff` in
+[`Correctness.lean`](../AttentionLean/Maj7SAT/Correctness.lean) equates
+satisfiability of the numbered `Std.Sat.CNF Nat` with the existence of five
+fixable witnesses and a Boolean aggregator for strict majority on seven bits.
+It needs no UNSAT hypothesis.
+
+* From witnesses to SAT, [the normal form](../AttentionLean/Maj7SAT/NormalForm.lean)
+  gives each witness seven distinct tests, choosing an unused coordinate
+  when the remaining function is constant. Sign purity and no shared face
+  give five distinct first coordinates with one tested bit. A permutation
+  moves them into 0 through 4. Complementing the inputs if needed makes
+  the common bit false and preserves opposite labels. Sorting the resulting
+  tables preserves separation. The assignment includes all suffix values,
+  differences and prefix equality flags.
+* From SAT to witnesses, the selected tests and default determine the output
+  by backward induction. Decision lists are fixable. Separation makes the
+  target constant on each witness signature, which gives the aggregator.
+
+[`Result.lean`](../AttentionLean/Maj7SAT/Result.lean) proves that the least
+witness count and the least head count are both six **conditional on**
+`Maj7SAT.ExternalDRATUnsat`. This explicit theorem argument says that
+`Maj7SAT.frozenCNF` is unsatisfiable. The certificate digests identify the
+external evidence. Lean has not checked either certificate. The unconditional
+kernel bracket remains `[5, 6]`.
+
+To compare the formula in the theorem with the frozen Python output, first
+generate `maj7-nightfix.cnf` as above, then run
+
+```sh
+lake build AttentionLean.Maj7SAT.Result
+lake env lean --run Test/Maj7Dimacs.lean > .lake/maj7-lean.cnf
+cmp .lake/maj7-lean.cnf maj7-nightfix.cnf
+sha256sum .lake/maj7-lean.cnf
+```
+
+[The generator](../AttentionLean/Maj7SAT/Formula.lean) uses zero-based
+variable numbers and proves their injectivity. Lean's DIMACS printer adds
+one. The byte comparison checks the external file boundary, including the
+order and polarity of all literals.
