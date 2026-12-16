@@ -41,6 +41,7 @@ import AttentionLean.WitnessMaj7Bracket
 import AttentionLean.WitnessMaj7Lower
 import AttentionLean.WitnessMaj7SignPurity
 import AttentionLean.SoftmaxMargin
+import AttentionLean.MajN3Heads
 
 -- General parity lower bound (headline)
 
@@ -575,6 +576,23 @@ info: 'softmax_margin_realizes_dl' depends on axioms: [propext, Classical.choice
 info: 'priorityDL_soft_margin_live' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms priorityDL_soft_margin_live
+
+-- Odd-majority n-3 lower bound with arbitrary Boolean readouts
+
+/--
+info: 'MajN3.maj_odd_requires_n_minus_three_witnesses' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms MajN3.maj_odd_requires_n_minus_three_witnesses
+
+/--
+info: 'MajN3.maj_odd_requires_n_minus_three_heads' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms MajN3.maj_odd_requires_n_minus_three_heads
+
+/--
+info: 'MajN3.maj31_requires_28_heads' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms MajN3.maj31_requires_28_heads
 
 def main : IO Unit :=
   IO.println "axiom gate passed: all checks pinned by #guard_msgs at compile time"
