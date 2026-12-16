@@ -18,17 +18,17 @@ abbrev FourTests := Fin 4 → Option (Fin 4 × Bool)
 def usedCoords (t : FourTests) : List (Fin 4) :=
   ((List.ofFn t).filterMap id).map Prod.fst
 
-/-- The flipped coordinate can matter only when it is tested and every
-    earlier retained test misses on the assignment. -/
+/-- A retained list can notice a flip if it reaches a test on the
+    flipped coordinate before any earlier retained test matches. -/
+def noticeListB : List (Fin 4 × Bool) → FlipCase → Bool
+  | [], _ => false
+  | e :: tail, v =>
+      if e.1 = v.1.1 then true
+      else if v.1.2 e.1 = e.2 then false
+      else noticeListB tail v
+
 def possibleNoticeB (t : FourTests) (v : FlipCase) : Bool :=
-  (List.finRange 4).any fun rank =>
-    ((t rank).map Prod.fst == some v.1.1) &&
-      (List.finRange 4).all (fun earlier =>
-        if earlier < rank then
-          match t earlier with
-          | none => true
-          | some e => v.1.2 e.1 != e.2
-        else true)
+  noticeListB ((List.ofFn t).filterMap id) v
 
 def possibleNotice (t : FourTests) (v : FlipCase) : Prop :=
   possibleNoticeB t v = true

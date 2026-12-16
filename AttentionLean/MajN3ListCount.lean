@@ -8,6 +8,25 @@ namespace MajN3
 def listToTable (l : List (Fin 4 × Bool)) : FourTests :=
   fun i => l[i.val]?
 
+theorem tests_listToTable (l : List (Fin 4 × Bool))
+    (hl : l.length ≤ 4) :
+    (List.ofFn (listToTable l)).filterMap id = l := by
+  match l with
+  | [] => rfl
+  | [a] => rfl
+  | [a, b] => rfl
+  | [a, b, c] => rfl
+  | [a, b, c, d] => rfl
+  | a :: b :: c :: d :: e :: tail =>
+      simp only [List.length_cons] at hl
+      omega
+
+theorem possibleNotice_listToTable (l : List (Fin 4 × Bool))
+    (hl : l.length ≤ 4) (v : FlipCase) :
+    possibleNotice (listToTable l) v ↔ noticeListB l v = true := by
+  change noticeListB ((List.ofFn (listToTable l)).filterMap id) v = true ↔ _
+  rw [tests_listToTable l hl]
+
 theorem usedCoords_listToTable (l : List (Fin 4 × Bool))
     (hl : l.length ≤ 4) :
     usedCoords (listToTable l) = l.map Prod.fst := by
