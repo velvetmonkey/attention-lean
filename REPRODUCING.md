@@ -6,7 +6,8 @@ Everything below is deterministic: kernel-checked Lean plus exhaustive Python se
 
 - Lean 4, pinned by `lean-toolchain` (elan installs it automatically): `leanprover/lean4:v4.36.0`
 - Mathlib `v4.36.0` (pinned in `lake-manifest.json`)
-- Python 3 (stdlib only) for the guard and the independent cross-check scripts
+- Python 3 (stdlib only) for the guard and the independent cross-check scripts below
+- `python-sat==1.9.dev26` for the two maj7 SAT scripts; install it in a virtual environment as shown below
 
 ## Build and verify
 
@@ -82,6 +83,25 @@ config (c) assemblies tried: 262144 solutions: 0
 case2: candidates 2880 unfixable 2880 (per-e hitting lists of size 8)
 case3 matched bad triples: sigma=1: 0  sigma=0: 0
 ```
+
+## Maj7 SAT experiments
+
+The SAT experiments use PySAT, supplied by the `python-sat` package. From the
+repository root, create the environment and run the controls:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install 'python-sat==1.9.dev26'
+.venv/bin/python scripts/maj7_witness_sat.py --mode controls
+.venv/bin/python scripts/maj7_witness_sat_sb.py --mode controls
+```
+
+`scripts/maj7_witness_sat.py` is the original encoder, with the maj5/3 CNF
+control and strong-face controls. `scripts/maj7_witness_sat_sb.py` is the
+frozen symmetry-breaking encoder used for the maj7/5 UNSAT result. The exact
+CNF generation, hashes, archive access requirements, and replay commands are in
+[`docs/maj7-sat-attempt.md`](docs/maj7-sat-attempt.md). These experiments do
+not change the Lean-checked `k(maj₇) ∈ [5, 6]` bracket.
 
 ## Archived version
 
