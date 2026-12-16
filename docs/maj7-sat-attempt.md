@@ -114,24 +114,22 @@ The run's own verification markers say failure because its parser expected
 `s VERIFIED` at the start of a line, but `drat-trim` preceded it with a
 carriage return. The exit codes and raw logs were checked in the original run;
 the certificates are held in a private archive outside this repository. An
-authorized user can replay the checks from a fresh clone using the steps below.
-There is currently no public certificate download for other users.
+authorized user can replay the checks on the host that holds the archive using
+the steps below. The roughly 3.4 GB certificate archive is not public yet.
 
 ### Replay the archived DRAT certificates
 
-Current availability is **host-only**: the two certificates are in a private
-archive and are not included in the repository or a public download. An
-authorized user must obtain `maj7nightfix1209-cadical.drat` and
-`maj7nightfix1209-kissat.drat` from the archive custodian. A fresh clone on
-the archive host can use the local archive directory; another machine needs
-copies of both files. On the archive host, set
-`MAJ7_DRAT_ARCHIVE=/mnt/scratch/archive/reports-1209`; elsewhere, point it
-to the directory where the custodian-supplied copies were placed. Public
-distribution of the roughly 3.4 GB archive is pending a project-owner decision.
+The roughly 3.4 GB certificate archive is not public yet. Certificate replay
+currently runs only on the host that holds it. The two certificates are not
+included in this repository. On that host, set `MAJ7_DRAT_ARCHIVE` to the
+archive directory containing `maj7nightfix1209-cadical.drat` and
+`maj7nightfix1209-kissat.drat`. Readers without archive access can still build
+and check the Lean proofs and regenerate and hash the frozen CNF using the
+commands above; neither step needs the certificates.
 
-From a fresh clone, first generate `maj7-nightfix.cnf` with the recipe above.
-Set `MAJ7_DRAT_ARCHIVE` to the directory containing the two certificates, then
-copy and check them:
+On the archive host, first generate `maj7-nightfix.cnf` with the recipe above.
+Set `MAJ7_DRAT_ARCHIVE` to the archive directory, then copy and check the
+certificates:
 
 ```sh
 set -e
@@ -144,7 +142,9 @@ b43432fd850296f62f6d36d8a0dc6d83d72548d14566e8e4b8080668780e1490  maj7nightfix12
 452bae324ecd807f516c132b5ee3a08c31a3174ce76c80d8b86b8b2e69170470  maj7nightfix1209-kissat.drat
 HASHES
 mkdir -p .solver-tools
-git clone https://github.com/marijnheule/drat-trim.git .solver-tools/drat-trim
+if [ ! -d .solver-tools/drat-trim ]; then
+  git clone https://github.com/marijnheule/drat-trim.git .solver-tools/drat-trim
+fi
 git -C .solver-tools/drat-trim checkout 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
 make -C .solver-tools/drat-trim drat-trim
 .solver-tools/drat-trim/drat-trim maj7-nightfix.cnf maj7nightfix1209-cadical.drat > cadical-proofcheck.log 2>&1
@@ -156,8 +156,8 @@ tr '\r' '\n' < kissat-proofcheck.log | grep -Fx 's VERIFIED'
 Both `drat-trim` commands must exit 0 and print `s VERIFIED` in their
 normalized logs. The recorded verification times were 3784.683 seconds
 (about 63 minutes) for CaDiCaL and 1827.732 seconds (about 30 minutes) for
-Kissat. A fresh clone without access to the private archive cannot replay
-these checks yet.
+Kissat. An outside reader cannot replay these checks until the archive is
+made public.
 
 ## Lean encoding proof (2026-12-13)
 

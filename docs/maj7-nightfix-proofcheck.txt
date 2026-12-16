@@ -6,9 +6,10 @@ CNF: 31552 variables, 173901 clauses
 These are short excerpts transcribed from the external run's drat-trim logs.
 Carriage returns before progress lines and "s VERIFIED" are normalized to
 newlines. The multi-gigabyte DRAT files are not included here; this is a
-record of the checks. Authorized users can obtain the files from the private
-archive and replay them from a fresh clone using maj7-sat-attempt.md. There
-is currently no public certificate download.
+record of the checks. The roughly 3.4 GB certificate archive is not public
+yet, so replay currently runs only on the host that holds it, using
+maj7-sat-attempt.md. Readers without it can still build and check the Lean
+proofs and regenerate and hash the frozen CNF.
 
 CaDiCaL 195 DRAT, SHA-256:
 b43432fd850296f62f6d36d8a0dc6d83d72548d14566e8e4b8080668780e1490
