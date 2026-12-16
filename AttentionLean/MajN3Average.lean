@@ -18,9 +18,9 @@ theorem fixedOnes_sum :
     ∑ v : FlipCase, fixedOnes v = 48 := by decide
 
 /-- Double count the possible notices, once by flip case and once by list. -/
-theorem notice_sum_swap {k : ℕ} (notice : Fin k → FlipCase → Prop) :
-    (∑ v : FlipCase, (univ.filter fun i : Fin k => notice i v).card) =
-    (∑ i : Fin k, (univ.filter fun v : FlipCase => notice i v).card) := by
+theorem notice_sum_swap {k : ℕ} (notice : Fin k → FlipCase → Bool) :
+    (∑ v : FlipCase, (univ.filter fun i : Fin k => notice i v = true).card) =
+    (∑ i : Fin k, (univ.filter fun v : FlipCase => notice i v = true).card) := by
   simp_rw [Finset.card_filter]
   rw [Finset.sum_comm]
 
@@ -28,10 +28,10 @@ theorem notice_sum_swap {k : ℕ} (notice : Fin k → FlipCase → Prop) :
     32 flip choices has fewer possible notices plus fixed ones than the
     majority threshold. -/
 theorem exists_case_below_threshold (m : ℕ) (hm : 3 ≤ m)
-    (notice : Fin (2 * m - 3) → FlipCase → Prop)
-    (hper : ∀ i, (univ.filter fun v => notice i v).card ≤ 15) :
+    (notice : Fin (2 * m - 3) → FlipCase → Bool)
+    (hper : ∀ i, (univ.filter fun v => notice i v = true).card ≤ 15) :
     ∃ v : FlipCase,
-      (univ.filter (fun i : Fin (2 * m - 3) => notice i v)).card
+      (univ.filter (fun i : Fin (2 * m - 3) => notice i v = true)).card
         + fixedOnes v < m := by
   by_contra h
   push_neg at h
@@ -39,23 +39,23 @@ theorem exists_case_below_threshold (m : ℕ) (hm : 3 ≤ m)
     simpa only [Finset.card_univ] using flip_case_card
   have hlo : 32 * m ≤
       ∑ v : FlipCase,
-        ((univ.filter (fun i : Fin (2 * m - 3) => notice i v)).card
+        ((univ.filter (fun i : Fin (2 * m - 3) => notice i v = true)).card
           + fixedOnes v) := by
     calc
       32 * m = ∑ _v : FlipCase, m := by
         simp [hcard, mul_comm]
       _ ≤ ∑ v : FlipCase,
-          ((univ.filter (fun i : Fin (2 * m - 3) => notice i v)).card
+          ((univ.filter (fun i : Fin (2 * m - 3) => notice i v = true)).card
             + fixedOnes v) := by
               apply Finset.sum_le_sum
               intro v _
               exact h v
   have hhi : (∑ v : FlipCase,
-      ((univ.filter (fun i : Fin (2 * m - 3) => notice i v)).card
+      ((univ.filter (fun i : Fin (2 * m - 3) => notice i v = true)).card
         + fixedOnes v)) ≤ 15 * (2 * m - 3) + 48 := by
     rw [Finset.sum_add_distrib, notice_sum_swap, fixedOnes_sum]
     have hsum : (∑ i : Fin (2 * m - 3),
-        (univ.filter (fun v : FlipCase => notice i v)).card) ≤
+        (univ.filter (fun v : FlipCase => notice i v = true)).card) ≤
         ∑ _i : Fin (2 * m - 3), 15 := by
       apply Finset.sum_le_sum
       intro i _
