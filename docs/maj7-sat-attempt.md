@@ -124,8 +124,9 @@ currently runs only on the host that holds it. The two certificates are not
 included in this repository. On that host, set `MAJ7_DRAT_ARCHIVE` to the
 archive directory containing `maj7nightfix1209-cadical.drat` and
 `maj7nightfix1209-kissat.drat`. Readers without archive access can still build
-and check the Lean proofs and regenerate and hash the frozen CNF using the
-commands above; neither step needs the certificates.
+and check the Lean proofs using [the build instructions](../REPRODUCING.md#build-and-verify)
+and regenerate and hash the frozen CNF using the recipe above; neither step
+needs the certificates.
 
 On the archive host, first generate `maj7-nightfix.cnf` with the recipe above.
 Set `MAJ7_DRAT_ARCHIVE` to the archive directory, then copy and check the
