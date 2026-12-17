@@ -33,7 +33,7 @@ The earlier ladder remains useful, especially at small widths:
 
 - **A single hard-attention head is exactly a decision list** (`head_output_iff_fixable`). This hinge turns head-count lower bounds into clean combinatorial witness-count bounds.
 - **`k_DL(maj₅) = 4`** (`maj5_witness_number_exact`, fully in-kernel): in this decision-list feature model, the value exceeds certificate complexity 3.
-- **`k_DL(maj₇) ∈ [5, 6]`** (`maj7_witness_bracket_tight`): the Lean bracket is unconditional. Exactly six requires the external five-witness UNSAT result; that result is not a Lean theorem.
+- **`k_DL(maj₇) ∈ [5, 6]`** (`maj7_witness_bracket_tight`): the Lean bracket is unconditional. `Maj7SAT.encoding_iff` proves the meaning of the numbered five-witness SAT encoding in Lean; [the seven-bit SAT attempt](docs/maj7-sat-attempt.md) describes the external UNSAT result. Its certificates are absent here, so exactly six is conditional on that result.
 - **The ladder itself** (`maj_odd_ladder`): the descent iterates, lifting the gap from two special cases to the whole odd family. This is the general theorem above.
 - **Softmax construction.** At large `β`, softmax over a decision list's score tables gives the same Boolean output (`softmax_margin_realizes_dl`). This transfers positive constructions only.
 
@@ -177,6 +177,7 @@ The same kernel instantiates outside attention: `potential_separation_fails` sho
 | `AttentionLean.WitnessMaj7Lower` | `maj7_no_four_fixable_witnesses` | **kw(maj₇) ≥ 5**: four fixable witnesses cannot compute strict majority on 7 bits — one descent step lands on the in-kernel `maj5_no_three_fixable_witnesses`. No enumeration over the 7-cube. |
 | `AttentionLean.WitnessMaj7Lower` | `maj7_witness_bracket_tight` | Lean proves `5 ≤ kw(maj₇) ≤ 6`. Exactly six is conditional on external five-witness UNSAT. |
 | `AttentionLean.WitnessMaj7Lower` | `maj7_head_bracket_tight` | Lean proves `5 ≤ kh_any(maj₇) ≤ 6` with an arbitrary Boolean aggregator. Exactly six is conditional on external five-witness UNSAT. |
+| `AttentionLean.Maj7SAT.Formula` / `AttentionLean.Maj7SAT.Correctness` | `Maj7SAT.encoding_iff` | Lean proves the meaning of the numbered five-witness encoding; [the SAT attempt](docs/maj7-sat-attempt.md) reports an external UNSAT result without certificates in this branch. Exact six remains conditional. |
 | `AttentionLean.WitnessMaj7Lower` | `maj_odd_ladder` | **The odd-majority ladder**: for every `j`, no `j+3` fixable witnesses compute maj on `2j+5` bits — the descent iterated from the maj₅ base. Reads off `kw(maj_n) ≥ (n+3)/2` for odd `n ≥ 5`, beating the certificate bound `⌈n/2⌉` by one everywhere on the ladder. |
 | `AttentionLean.MajN3Main` | `MajN3.maj_odd_requires_n_minus_three_witnesses` | For every odd `n ≥ 5`, no `k ≤ n−4` fixable witnesses with any Boolean aggregator compute majority. The proof uses the five-bit base, restriction, purity, a 32-case notice count, averaging, and induction. |
 | `AttentionLean.MajN3Heads` | `MajN3.maj_odd_requires_n_minus_three_heads`, `MajN3.maj31_requires_28_heads` | Transfers the witness lower bound to hard heads of any shared dimension with any Boolean readout; 31-bit majority needs at least 28 heads. |
@@ -188,7 +189,7 @@ The same kernel instantiates outside attention: `potential_separation_fails` sho
 
 ## Dependency graph
 
-How the results feed each other (arrows = "is used by"; module imports follow the same order):
+Module import order (arrows = "is imported by"). An import does not mean that a proof uses the imported result:
 
 ```mermaid
 flowchart TD
