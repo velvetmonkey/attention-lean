@@ -58,3 +58,4 @@ import AttentionLean.WitnessMaj7Bracket
 import AttentionLean.WitnessMaj7Lower
 import AttentionLean.WitnessMaj7SignPurity
 import AttentionLean.SoftmaxMargin
+import AttentionLean.MajN3Heads
