@@ -43,6 +43,7 @@ import AttentionLean.WitnessMaj7SignPurity
 import AttentionLean.SoftmaxMargin
 import AttentionLean.MajN3Heads
 import AttentionLean.MajN3Upper
+import AttentionLean.MajN3UpperHeads
 
 -- General parity lower bound (headline)
 
@@ -616,6 +617,13 @@ info: 'MajN3.finalCarry_false' depends on axioms: [propext]
 info: 'MajN3.finalCarry_true_count' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in #print axioms MajN3.finalCarry_true_count
+
+-- All-width upper head family, with one shared internal dimension.
+
+/--
+info: 'MajN3.maj_odd_computable_by_n_minus_one_heads' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms MajN3.maj_odd_computable_by_n_minus_one_heads
 
 def main : IO Unit :=
   IO.println "axiom gate passed: all checks pinned by #guard_msgs at compile time"

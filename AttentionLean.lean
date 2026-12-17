@@ -60,3 +60,4 @@ import AttentionLean.WitnessMaj7SignPurity
 import AttentionLean.SoftmaxMargin
 import AttentionLean.MajN3Heads
 import AttentionLean.MajN3Upper
+import AttentionLean.MajN3UpperHeads
