@@ -9,7 +9,7 @@ Draft, 17 December 2026. This manuscript has not been submitted or archived.
 
 ## Abstract
 
-We study exact computation of strict majority on an odd number $n$ of Boolean positions by one layer of unique hard attention. The query is fixed; a position's score and value depend only on its index and input bit; each head returns one Boolean value; and the final readout may be any Boolean function. In this model, a head output is exactly a literal decision list. We prove that, for every odd $n\ge5$, at least $n-3$ heads are necessary and give a construction with $n-1$ heads. The lower bound, including the $31$-bit consequence of at least $28$ heads, is checked in Lean 4. The bounds leave the exact head count open. They apply to the stated finite Boolean model, not to deployed or trained transformers.
+We study exact computation of strict majority on an odd number $n$ of Boolean positions by one layer of unique hard attention. The query is fixed; a position's score and value depend only on its index and input bit; each head returns one Boolean value; and the final readout may be any Boolean function. In this model, a head output is exactly a literal decision list. We prove that, for every odd $n\ge5$, at least $n-3$ heads are necessary and give a construction with $n-1$ heads. Both bounds, including the $31$-bit consequence of at least $28$ heads, have Lean 4 proofs. The bounds leave the exact head count open. They apply to the stated finite Boolean model, not to deployed or trained transformers.
 
 ## 1. Problem and scope
 
@@ -17,13 +17,13 @@ How many one-bit observations from independent hard-attention heads suffice to d
 
 We fix $n$ and write $x=(x_0,\ldots,x_{n-1})\in\lbrace 0,1\rbrace^n$. Strict majority is
 
-$$\operatorname{Maj}_n(x)=1\quad\Longleftrightarrow\quad |x|>n/2.$$
+$$\mathrm{Maj}_n(x)=1\quad\Longleftrightarrow\quad |x|>n/2.$$
 
-For odd $n=2m+1$, this means $|x|\ge m+1$. Let $H(n)$ be the minimum number of heads in the model below whose Boolean outputs determine $\operatorname{Maj}_n$ through some Boolean readout. Our result is
+For odd $n=2m+1$, this means $|x|\ge m+1$. Let $H(n)$ be the minimum number of heads in the model below whose Boolean outputs determine $\mathrm{Maj}_n$ through some Boolean readout. Our result is
 
 > **Theorem.** For every odd $n\ge5$, $n-3\le H(n)\le n-1$. The lower bound and all-width upper construction are checked in Lean; Section 3 also gives the written upper proof. In particular, $H(31)\ge28$.
 
-The lower bound excludes every family of at most $n-4$ heads, for any fixed internal dimension shared by the heads and every Boolean readout. It does not assert that $n-3$ heads suffice. The repository's earlier theorem `maj_odd_ladder` gives the lower bound $(n+3)/2$. The new $n-3$ bound is larger only from $n=11$: at $n=5,7,9,11,31$ the two values are respectively $(4,2)$, $(5,4)$, $(6,6)$, $(7,8)$, and $(17,28)$. At five bits the repository separately proves that four heads are necessary and sufficient. At seven bits Lean gives a $[5,6]$ bracket. These small-width results are consistent with the new general bound but are stronger where indicated.
+The lower bound excludes every family of at most $n-4$ heads, for any fixed internal dimension shared by the heads and every Boolean readout. It does not assert that $n-3$ heads suffice. The repository's earlier theorem `maj_odd_ladder` gives the lower bound $(n+3)/2$. The new $n-3$ bound is larger only from $n=11$: at $n=5,7,9,11,31$ the two values are respectively $(4,2)$, $(5,4)$, $(6,6)$, $(7,8)$, and $(17,28)$. At five bits the repository separately proves that four heads are necessary and sufficient. At seven bits Lean gives a $[5,6]$ bracket; a reported external five-witness UNSAT result suggests exactly six, but is not a Lean theorem and its certificate is absent from this branch. These small-width results are consistent with the new general bound but are stronger where indicated.
 
 ### The attention model
 
@@ -43,13 +43,13 @@ The key obstruction is a *collision*. If two inputs have different majority valu
 
 Pin one coordinate to zero and a different coordinate to one. The two fixed bits contribute one vote and remove two positions, so strict majority on the remaining odd number $n-2$ of bits is unchanged. Every restricted decision list is still a decision list. If the restriction makes two lists constant, their constant outputs can be absorbed into the readout, leaving two fewer lists to compute majority on $n-2$ bits.
 
-Suppose inductively that $n-4$ lists cannot compute $\operatorname{Maj}_n$. To rule out $(n+2)-4=n-2$ lists at width $n+2$, the balanced restriction cannot make two lists constant: otherwise $n-4$ lists would compute $\operatorname{Maj}_n$. We use this prohibition on pairs of first tests.
+Suppose inductively that $n-4$ lists cannot compute $\mathrm{Maj}_n$. To rule out $(n+2)-4=n-2$ lists at width $n+2$, the balanced restriction cannot make two lists constant: otherwise $n-4$ lists would compute $\mathrm{Maj}_n$. We use this prohibition on pairs of first tests.
 
 First normalize each list so that it tests no coordinate twice. A repeated test of the same sign can never be reached after the first one misses. A repeated test of the opposite sign is certain to fire when reached and can replace the rest of the list by a default. A constant function may be given an arbitrary first test whose two branches return that constant. Thus every feature has a first literal, and matching it makes the feature constant.
 
 Two lists cannot have the same first coordinate and sign: pinning that literal makes both constant, and a different coordinate can be pinned oppositely to balance the restriction. Two lists cannot have opposite first signs on different coordinates: pin the positive literal to one and the negative literal to zero. If they have opposite signs on the *same* coordinate, consider a third list, which exists from the seven-bit inductive step onward. Its first literal either agrees with one of those halfcubes, or is on another coordinate and can be paired with the opposite-signed first literal under a balanced pin. Both cases again make two lists constant. Consequently all first tests have one common sign and occur at distinct coordinates. This is the first-test purity step checked by `MajN3.headed_list_purity`.
 
-Complementing every input bit exchanges the positive and negative common signs. Because $n$ is odd, $\operatorname{Maj}_n(\bar x)=1-\operatorname{Maj}_n(x)$. An arbitrary readout can also be complemented. It is therefore enough to analyze lists whose distinct first tests fire on one.
+Complementing every input bit exchanges the positive and negative common signs. Because $n$ is odd, $\mathrm{Maj}_n(\bar x)=1-\mathrm{Maj}_n(x)$. An arbitrary readout can also be complemented. It is therefore enough to analyze lists whose distinct first tests fire on one.
 
 ### 2.2 Four free coordinates and the 32-case count
 
@@ -71,7 +71,7 @@ The total is $8+4+2+1=15$ of the 32 cases. If fewer than four coordinates are te
 The three assigned bits contain $z$ ones. For each choice of flipped coordinate, the eight assignments have $z$ values $0,1,1,1,2,2,2,3$, whose sum is $12$. Across all four choices, $\sum z=48$. Let $r$ be the number of lists that possibly notice a case. By double counting, the total of $r$ over all cases is at most $15(2m-3)$. Therefore
 
 $$\frac{1}{32}\sum_{\text{cases}}(r+z)
-  \le\frac{15(2m-3)+48}{32}<m,$$
+  \le\frac{15(2m-3)+48}{32}\lt m,$$
 
 because the last inequality is $30m+3<32m$, or $3<2m$. Some case has $r+z<m$. At $n=31$, $m=15$ and there are $27$ lists: the numerator is at most $27\cdot15+48=453$, so the mean is $453/32=14.15625<15$. This example uses all 32 cases and does not depend on the particular list tails. Lean's `MajN3.exists_case_below_threshold` proves the averaging step.
 
@@ -89,7 +89,7 @@ The repository proves `maj5_no_three_fixable_witnesses`, so in particular one li
 
 Let $n=2m+1$, with $m\ge2$. Reserve one bit $y$ and order the other $2m$ bits as $x_1,\ldots,x_{2m}$. For each $i$ define
 
-$$L_i(y,x)=x_i\ \lor\ \Bigl(y\land\bigwedge_{j<i}x_j\Bigr).$$
+$$L_i(y,x)=x_i\ \lor\ \Bigl(y\land\bigwedge_{j\lt i}x_j\Bigr).$$
 
 The empty conjunction at $i=1$ is true. Each $L_i$ is a literal decision list: test $x_i=1$ and return one; test $y=0$ and return zero; test each earlier $x_j=0$ and return zero; otherwise return one. The decision-list-to-head construction `dl_realizable_by_head` supplies a hard head for each $L_i$. The readout returns one exactly when at least $m+1$ of the $2m$ outputs are one.
 
@@ -119,6 +119,7 @@ We searched the phrases “hard attention heads majority lower bound,” “majo
 | No $k\le n-4$ features or heads compute odd majority for $n\ge5$; $31$ bits need at least $28$ heads | Lean: `MajN3.maj_odd_requires_n_minus_three_witnesses`, `MajN3.maj_odd_requires_n_minus_three_heads`, `MajN3.maj31_requires_28_heads` | Lower bounds only. |
 | A list has at most $15$ possible notices in $32$ flip cases; some case admits the collision | Lean: `MajN3.four_tests_notice_count`, `MajN3.exists_case_below_threshold` | Uses the decision-list normalization and induction. |
 | The recursive upper construction has the stated count and threshold behavior | Lean: `MajN3.boost_count`, `MajN3.boost_threshold` | These are list lemmas. |
+| Reported width-seven exclusion of five witnesses | External five-witness UNSAT result. | The encoding and certificate are absent from this branch. This is external evidence only, not a Lean proof that exactly six heads are necessary. Lean proves the $[5,6]$ bracket. |
 | Reported width-nine SAT exclusions of five and six heads | External CaDiCaL UNSAT runs with DRAT checks were reported for a decision-list encoding. | The CNF encoding, symmetry reductions and proof files are absent from this branch. Readers cannot inspect the certificates here, so this is external evidence only, not a checked $[7,8]$ bracket. |
 | $n-1$ heads compute majority for every odd $n\ge5$ | Lean: `MajN3.maj_odd_computable_by_n_minus_one_heads`; proof in Section 3 | Finite computer controls cover $n=5,7,9$. |
 
@@ -126,7 +127,7 @@ The lower-bound proof uses no `sorry`, new axioms, or `native_decide`. The upper
 
 ## 6. Open problems and research process
 
-The first question is the exact value of $H(n)$, which lies between $n-3$ and $n-1$ by this paper and may have stronger small-width bounds. In particular, external width-nine SAT results suggest a $[7,8]$ bracket, with certificates unavailable in this branch, whereas the general Lean theorem alone gives $[6,8]$ there. A second question changes the output type: if a head returns its winning position and bit, or a richer value vector, the readout may gain information hidden by the one-bit threshold. The present collision proof does not establish a lower bound for that model. Importing the finite SAT certificates into a proof assistant is a further concrete task.
+The first question is the exact value of $H(n)$, which lies between $n-3$ and $n-1$ by this paper and may have stronger small-width bounds. At seven bits, an external five-witness UNSAT result suggests exactly six, while Lean proves $[5,6]$. At nine bits, external SAT results suggest a $[7,8]$ bracket, while the general Lean theorem gives $[6,8]$. The external certificates are unavailable in this branch. A second question changes the output type: if a head returns its winning position and bit, or a richer value vector, the readout may gain information hidden by the one-bit threshold. The present collision proof does not establish a lower bound for that model. Importing the finite SAT certificates into a proof assistant is a further concrete task.
 
 AI systems helped propose the four-free-coordinate argument, audit its steps, search for counterexamples and prior art, write Lean code, inspect the proof, and draft this manuscript. Computer SAT searches tested finite cases, and an independent AI review inspected the lower-bound proof on PR 14 head f0ab5200a771fec35aec35c12f38cc0c0b442d1b. That review did not inspect the PR 15 additions. Ben Cassie set the research direction, approved this write-up, and takes responsibility for the statements, citations, and any decision to submit or publish it. The Lean kernel checks the formal claims in the stated model; the paper proof and its connection to the stated model require ordinary mathematical review.
 

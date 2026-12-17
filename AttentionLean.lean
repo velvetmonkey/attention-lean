@@ -15,6 +15,9 @@
            witness-count questions coincide.
   Phase 8: Softmax bridge — the decision-list score tables realized by a
            softmax head at large β, at the Boolean-output level.
+  Phase 9: Odd majority needs at least n-3 Boolean hard heads for n ≥ 5,
+           and n-1 heads suffice, both with Lean proofs; at n = 31 the
+           lower bound is 28 heads.
 -/
 import AttentionLean.Defs
 import AttentionLean.Compute

@@ -7,11 +7,11 @@
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.21188380-blue)](https://doi.org/10.5281/zenodo.21188380)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Lean 4 / Mathlib formalisation of position-local Boolean hard attention over finite Boolean cubes. It proves decision-list characterisation and head-count bounds for this hard model. A separate softmax margin theorem realizes decision-list outputs at sufficiently large inverse temperature.
+Lean 4 / Mathlib formalisation of position-local Boolean hard attention over finite Boolean cubes. It proves decision-list characterisation and, for every odd `n ≥ 5`, an `n−3` lower bound and an `n−1` construction for majority with arbitrary Boolean readout. Both bounds have Lean proofs; at `n = 31`, at least 28 heads are required. A separate softmax margin theorem realizes decision-list outputs at sufficiently large inverse temperature.
 
 ## What this is, and why it matters
 
-This library asks a precise expressivity question: how many simple attention heads are needed to compute Boolean functions? Its headline theorem, `maj_odd_ladder`, proves that for every odd input width `n >= 5`, strict majority needs at least `(n+3)/2` fixable witnesses. Through the library's proved characterization of a hard-attention head as a decision list, this is also a head-count lower bound with an arbitrary Boolean readout.
+This library asks a precise expressivity question: how many simple attention heads are needed to compute Boolean functions? The majority results prove that every odd input width `n ≥ 5` needs at least `n−3` heads (`MajN3.maj_odd_requires_n_minus_three_heads`) and that `n−1` suffice (`MajN3.maj_odd_computable_by_n_minus_one_heads`) with an arbitrary Boolean readout. The earlier theorem `maj_odd_ladder` gives the stronger lower bound `(n+3)/2` at widths 5 and 7; the new bound is stronger from width 11 onward.
 
 The result matters because the obvious certificate-complexity estimate is not tight. A structural descent removes one witness whenever two balanced coordinates are pinned, reducing the general case to the machine-checked five-bit base case. The argument avoids enumeration over each larger Boolean cube.
 
@@ -21,7 +21,11 @@ Prior Lean work by [Viswanathan et al. (2026)](https://arxiv.org/abs/2610.25341)
 
 ## Headline results
 
-**The main theorem is general.** For *every* odd `n ≥ 5`, strict majority on `n` bits needs strictly more attention heads than its certificate complexity suggests:
+**The majority bounds are general.** For *every* odd `n ≥ 5`, the new Lean results give:
+
+> **`n−3 ≤ kw(majₙ) = kh_any(majₙ) ≤ n−1`** (`MajN3.maj_odd_requires_n_minus_three_heads`, `MajN3.maj_odd_computable_by_n_minus_one_heads`). At 31 bits the lower bound is 28. The exact count remains open.
+
+The earlier ladder remains useful, especially at small widths:
 
 > **`kw(majₙ) = kh_any(majₙ) ≥ (n+3)/2` for all odd `n ≥ 5`** (`maj_odd_ladder`) — one above the certificate bound `⌈n/2⌉` across the entire infinite odd-majority family, machine-checked to the kernel without enumerating the larger Boolean cubes.
 
