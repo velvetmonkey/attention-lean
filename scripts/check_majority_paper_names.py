@@ -25,6 +25,7 @@ source = (
     "import AttentionLean.MajN3Heads\n"
     "import AttentionLean.MajN3Upper\n"
     "import AttentionLean.MajN3UpperHeads\n"
+    "import AttentionLean.Maj7SAT.Result\n"
     "open MajN3\n"
     + "".join(f"#check {name}\n" for name in names)
 )

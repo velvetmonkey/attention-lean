@@ -100,6 +100,8 @@ Which theorem is about which:
 | `maj7_witness_bracket`, `maj7_head_bracket` | `kw` = `kh_any` bracket | These earlier theorems give `4 ≤ kh_any(maj₇) ≤ 6`; the later Lean theorem tightens this to `[5, 6]`. Exactly six is conditional on external five-witness UNSAT. No `kh_aff` upper bound is proved. |
 | `maj7_witness_bracket_tight`, `maj7_head_bracket_tight` | `kw` = `kh_any` bracket | Lean proves `5 ≤ kh_any(maj₇) ≤ 6`; exactly six is conditional on external five-witness UNSAT |
 | `maj_odd_ladder` | `kw` (= `kh_any`) lower | `kw(maj_n) ≥ (n+3)/2` for odd `n ≥ 5` (stated as: no `j+3` fixable witnesses compute maj on `2j+5` bits) |
+| `MajN3.maj_odd_requires_n_minus_three_witnesses`, `MajN3.maj_odd_requires_n_minus_three_heads` | `kw` (= `kh_any`) lower | For odd `n ≥ 5`, no `k ≤ n−4` fixable witnesses or hard heads with an arbitrary Boolean readout compute majority; hence at least `n−3` are needed. |
+| `MajN3.maj_odd_computable_by_n_minus_one_heads` | `kh_any` upper | For `n = 2m+1` with `m ≥ 1`, `2m = n−1` hard heads with one shared dimension and an arbitrary Boolean readout compute majority. This does not give a `kh_aff` upper bound. |
 | `softmax_margin_realizes_dl` | none of the three (single head, positive direction only) | a softmax head at large `β` reproduces a decision list's Boolean output |
 
 ## What this library does and does not prove
@@ -159,8 +161,8 @@ The same kernel instantiates outside attention: `potential_separation_fails` sho
 | `AttentionLean.WitnessTheory` | `witness_counting_bound` | **Information-capacity lower bound**: finite witness values + target injective on `A` ⇒ `|A| ≤ |V|^k`. Tight instance: identity on `Fin 4` — one Bool witness provably fails, two provably suffice. Scope: high-image targets only; does not subsume the parity bound. |
 | `AttentionLean.WitnessTheory` | `fixable_witnesses_lower_bound` | **Sensitivity lower bound (the general theorem behind the parity bound)**: an everywhere-sensitive target on `n` Boolean coordinates is computed by no aggregator over `k < n` `Fixable` witnesses. `parityN_requires_N_heads` recovered verbatim as a corollary (`parityN_requires_N_heads_of_witness_theory`); strictly more general in the aggregator. |
 | `AttentionLean.WitnessEmbedding` | `restriction_embedding_lower_bound` | **Embedding lower bound**: a target with a restriction that is everywhere-sensitive on `m` free coordinates is computed by no aggregator over `k < m` `Fixable` witnesses. Crux: fixability survives restriction (`fixable_restrict`). Instance: inner product mod 2 on `2m` bits — provably NOT everywhere-sensitive, yet embeds parity on the even coordinates, so it needs ≥ m fixable witnesses (`ip2_needs_m_fixable_witnesses`). Reach note: monotone targets (e.g. majority) are OUT. |
-| `AttentionLean.WitnessMajority` | `maj_needs_half_fixable_witnesses` | **Majority settled HARD**: any aggregator over `k` fixable witnesses with `2k < n` fails against strict majority — `kw(maj_n) ≥ ⌈n/2⌉` — via the subcube-nonconstancy bound `fixable_witnesses_lower_bound_of_nonconstant`. Upper bracket: `n` fixable dictators + `maj` as aggregator compute it (`maj_computable_by_n_fixable`); exact `kw(maj)` in `[⌈n/2⌉, n]` open in general. |
-| `AttentionLean.WitnessTightness` | `maj3_witness_number_exact` | **Tightness**: exact witness numbers — `kw(maj₃) = 2` (construction `maj₃ = (x₀ ∨ (x₁∧x₂)) ∧ ¬(x₀ ∧ ¬x₁ ∧ ¬x₂)`), `kw(parity_n) = n` (`parityN_witness_number_exact`), `kw(ip2) = m` (`ip2_witness_number_exact`). General `kw(T) = minCert(T)` open; `maj₅` (`kw(maj₅) ∈ {3,4}`) is the smallest open case at this point. |
+| `AttentionLean.WitnessMajority` | `maj_needs_half_fixable_witnesses` | Any aggregator over `k` fixable witnesses with `2k < n` fails against strict majority — `kw(maj_n) ≥ ⌈n/2⌉` — via the subcube-nonconstancy bound `fixable_witnesses_lower_bound_of_nonconstant`. The older upper bound uses `n` fixable dictators (`maj_computable_by_n_fixable`). For odd `n ≥ 5`, the later MajN3 results give `[n−3, n−1]` for `kw = kh_any`; the general exact count is open, with stronger small-width results stated above. |
+| `AttentionLean.WitnessTightness` | `maj3_witness_number_exact` | Exact witness numbers proved here: `kw(maj₃) = 2` (construction `maj₃ = (x₀ ∨ (x₁∧x₂)) ∧ ¬(x₀ ∧ ¬x₁ ∧ ¬x₂)`), `kw(parity_n) = n` (`parityN_witness_number_exact`), and `kw(ip2) = m` (`ip2_witness_number_exact`). |
 | `AttentionLean.WitnessMaj5` | `maj5_witness_bracket` | **Earlier maj₅ bracket**: four fixable witnesses compute maj₅ and two fail. The later Lean theorem proves `kw(maj₅) = 4`. The script's `|Fixable(4)| = 1050` count is external evidence, not used by that theorem. |
 | `AttentionLean.WitnessMaj5Lower` | `maj5_reduction` | **The `kw(maj₅) ≥ 4` reduction, formalized**: any three fixable witnesses computing maj₅ have pairwise-distinct signed constancy directions (`maj5_shared_face_kill`, `maj5_W1W2_not_completable`) and unanimous signs when distinct (`maj5_mixed_signs_kill`). The structural spine of the in-kernel proof. |
 | `AttentionLean.FixableNormalForm` | `fixable_iff_dl` | **The classification of fixable witnesses**: `Fixable` = decision lists, both directions. Kernel-verified oracle: `card_fixable3` — \|Fixable(3)\| = 96, the priority-function count. R4a of the `kw(maj₅) ≥ 4` program. |
@@ -176,6 +178,10 @@ The same kernel instantiates outside attention: `potential_separation_fails` sho
 | `AttentionLean.WitnessMaj7Lower` | `maj7_witness_bracket_tight` | Lean proves `5 ≤ kw(maj₇) ≤ 6`. Exactly six is conditional on external five-witness UNSAT. |
 | `AttentionLean.WitnessMaj7Lower` | `maj7_head_bracket_tight` | Lean proves `5 ≤ kh_any(maj₇) ≤ 6` with an arbitrary Boolean aggregator. Exactly six is conditional on external five-witness UNSAT. |
 | `AttentionLean.WitnessMaj7Lower` | `maj_odd_ladder` | **The odd-majority ladder**: for every `j`, no `j+3` fixable witnesses compute maj on `2j+5` bits — the descent iterated from the maj₅ base. Reads off `kw(maj_n) ≥ (n+3)/2` for odd `n ≥ 5`, beating the certificate bound `⌈n/2⌉` by one everywhere on the ladder. |
+| `AttentionLean.MajN3Main` | `MajN3.maj_odd_requires_n_minus_three_witnesses` | For every odd `n ≥ 5`, no `k ≤ n−4` fixable witnesses with any Boolean aggregator compute majority. The proof uses the five-bit base, restriction, purity, a 32-case notice count, averaging, and induction. |
+| `AttentionLean.MajN3Heads` | `MajN3.maj_odd_requires_n_minus_three_heads`, `MajN3.maj31_requires_28_heads` | Transfers the witness lower bound to hard heads of any shared dimension with any Boolean readout; 31-bit majority needs at least 28 heads. |
+| `AttentionLean.MajN3Upper` | `MajN3.boost_threshold` | Proves the list threshold identity used by the upper construction. |
+| `AttentionLean.MajN3UpperHeads` | `MajN3.maj_odd_computable_by_n_minus_one_heads` | Constructs `n−1` hard heads for `n = 2m+1`, `m ≥ 1`, with one shared dimension and an arbitrary Boolean readout. |
 | `AttentionLean.SoftmaxMargin` | `softmax_margin_realizes_dl` | **Softmax realization of decision lists**: for large enough inverse temperature `β` (`(card − 1) · exp(−β) < 1`), the thresholded *softmax* read over a decision list's own `pscore`/`pread` tables computes `P.eval` on every input — the soft-attention counterpart of the hard `priorityDL_realizable`. Backed by the abstract `softmax_margin_realizes_argmax_sign` (softmax realizes the argmax sign under a positive score margin `γ`). **Honest scope**: Boolean-output / sign agreement at finite `β` under the `γ = 1` integer-score margin, NOT exact equality of the soft value with the hard selected read (false at finite `β` — softmax always mixes). Finite `Real.exp` inequalities only; no limits, no `native_decide`. |
 | `AttentionLean.Parity4Main` | `parity4_requires_four_heads` | Enumerated `n = 4` case: no 3 heads compute parity on 4 bits. Proved by `native_decide`, so it carries generated `native_decide` axioms. |
 | `AttentionLean.ParitySmall` | `parity3_requires_three_heads` | Enumerated `n = 3` case: no 2 heads compute parity on 3 bits. Proved by `native_decide`, so it carries generated `native_decide` axioms. |
@@ -198,6 +204,8 @@ flowchart TD
     M5H --> DL["DecisionListHeads<br/>head_output_iff_fixable — THE BRIDGE<br/>kh_any = kw"]
     DL --> M7["WitnessMaj7Bracket<br/>4 ≤ kh_any(maj₇) ≤ 6"]
     M7 --> M7L["WitnessMaj7Lower<br/>witness-killing descent:<br/>5 ≤ kh_any(maj₇) ≤ 6 + odd ladder"]
+    M7L --> N3["MajN3Main / MajN3Heads<br/>n−3 lower bound for odd n ≥ 5"]
+    N3 --> N3U["MajN3Upper / MajN3UpperHeads<br/>n−1 construction with arbitrary readout"]
     DL --> SM["SoftmaxMargin<br/>softmax decision-list realization"]
 ```
 
@@ -231,6 +239,11 @@ AttentionLean/
 ├── DecisionListHeads.lean: bridge theorem — Fixable = decision lists = head outputs
 ├── WitnessMaj7Bracket.lean: maj₇ bracket 4 ≤ kw = kh_any ≤ 6
 ├── WitnessMaj7Lower.lean: witness-killing descent — maj₇ bracket tightened to [5, 6] + odd ladder
+├── MajN3*.lean:       lower-bound support (normalization, notice count, averaging, induction)
+├── MajN3Main.lean:    n−3 fixable-witness lower bound for odd n ≥ 5
+├── MajN3Heads.lean:   n−3 hard-head lower bound; 31 bits need at least 28 heads
+├── MajN3Upper.lean:   list threshold identity for the upper construction
+├── MajN3UpperHeads.lean: n−1 hard-head construction with arbitrary Boolean readout
 ├── SoftmaxMargin.lean: softmax decision-list realization at large β
 ├── Axioms.lean:        the build-gated axiom transcript (clean-tier theorems, #guard_msgs pinned)
 ├── AxiomsDirty.lean:   pinned footprints for the native_decide (enumerated) lower bounds
