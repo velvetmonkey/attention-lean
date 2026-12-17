@@ -177,7 +177,7 @@ The same kernel instantiates outside attention: `potential_separation_fails` sho
 | `AttentionLean.WitnessMaj7Lower` | `maj7_no_four_fixable_witnesses` | **kw(maj₇) ≥ 5**: four fixable witnesses cannot compute strict majority on 7 bits — one descent step lands on the in-kernel `maj5_no_three_fixable_witnesses`. No enumeration over the 7-cube. |
 | `AttentionLean.WitnessMaj7Lower` | `maj7_witness_bracket_tight` | Lean proves `5 ≤ kw(maj₇) ≤ 6`. Exactly six is conditional on external five-witness UNSAT. |
 | `AttentionLean.WitnessMaj7Lower` | `maj7_head_bracket_tight` | Lean proves `5 ≤ kh_any(maj₇) ≤ 6` with an arbitrary Boolean aggregator. Exactly six is conditional on external five-witness UNSAT. |
-| `AttentionLean.Maj7SAT.Formula` / `AttentionLean.Maj7SAT.Correctness` | `Maj7SAT.encoding_iff` | Lean proves the meaning of the numbered five-witness encoding; [the SAT attempt](docs/maj7-sat-attempt.md) reports an external UNSAT result without certificates in this branch. Exact six remains conditional. |
+| `AttentionLean.Maj7SAT.Formula` / `AttentionLean.Maj7SAT.Correctness` | `Maj7SAT.encoding_iff` | Lean proves the meaning of the numbered five-witness encoding; [the SAT attempt](docs/maj7-sat-attempt.md) reports an external UNSAT result without certificates in the repository. Exact six remains conditional. |
 | `AttentionLean.WitnessMaj7Lower` | `maj_odd_ladder` | **The odd-majority ladder**: for every `j`, no `j+3` fixable witnesses compute maj on `2j+5` bits — the descent iterated from the maj₅ base. Reads off `kw(maj_n) ≥ (n+3)/2` for odd `n ≥ 5`, beating the certificate bound `⌈n/2⌉` by one everywhere on the ladder. |
 | `AttentionLean.MajN3Main` | `MajN3.maj_odd_requires_n_minus_three_witnesses` | For every odd `n ≥ 5`, no `k ≤ n−4` fixable witnesses with any Boolean aggregator compute majority. The proof uses the five-bit base, restriction, purity, a 32-case notice count, averaging, and induction. |
 | `AttentionLean.MajN3Heads` | `MajN3.maj_odd_requires_n_minus_three_heads`, `MajN3.maj31_requires_28_heads` | Transfers the witness lower bound to hard heads of any shared dimension with any Boolean readout; 31-bit majority needs at least 28 heads. |
@@ -205,6 +205,8 @@ flowchart TD
     M5H --> DL["DecisionListHeads<br/>head_output_iff_fixable — THE BRIDGE<br/>kh_any = kw"]
     DL --> M7["WitnessMaj7Bracket<br/>4 ≤ kh_any(maj₇) ≤ 6"]
     M7 --> M7L["WitnessMaj7Lower<br/>witness-killing descent:<br/>5 ≤ kh_any(maj₇) ≤ 6 + odd ladder"]
+    M7L --> M7S["WitnessMaj7SignPurity<br/>five-witness sign constraint"]
+    M7S --> SAT["Maj7SAT.NormalForm → Formula → Gates → Correctness → Result<br/>encoding_iff; exact six conditional on external UNSAT"]
     M7L --> N3["MajN3Main / MajN3Heads<br/>n−3 lower bound for odd n ≥ 5"]
     N3 --> N3U["MajN3Upper / MajN3UpperHeads<br/>n−1 construction with arbitrary readout"]
     DL --> SM["SoftmaxMargin<br/>softmax decision-list realization"]
@@ -240,6 +242,12 @@ AttentionLean/
 ├── DecisionListHeads.lean: bridge theorem — Fixable = decision lists = head outputs
 ├── WitnessMaj7Bracket.lean: maj₇ bracket 4 ≤ kw = kh_any ≤ 6
 ├── WitnessMaj7Lower.lean: witness-killing descent — maj₇ bracket tightened to [5, 6] + odd ladder
+├── WitnessMaj7SignPurity.lean: sign constraint for any five-witness maj₇ computation
+├── Maj7SAT/NormalForm.lean: canonical five-witness decision-list programs
+├── Maj7SAT/Formula.lean: numbered five-witness SAT formula
+├── Maj7SAT/Gates.lean: formula semantics for clauses and wires
+├── Maj7SAT/Correctness.lean: encoding_iff proves the formula's meaning
+├── Maj7SAT/Result.lean: exact six follows only from an external UNSAT hypothesis
 ├── MajN3*.lean:       lower-bound support (normalization, notice count, averaging, induction)
 ├── MajN3Main.lean:    n−3 fixable-witness lower bound for odd n ≥ 5
 ├── MajN3Heads.lean:   n−3 hard-head lower bound; 31 bits need at least 28 heads
