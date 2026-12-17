@@ -114,6 +114,10 @@ jobs:
           test "${actual%% *}" = "$expected"
       - name: Axiom footprint gate
         run: lake exe axiom_check
+      - name: Majority paper theorem names and finite construction
+        run: |
+          python3 scripts/check_majority_paper_names.py
+          python3 scripts/check_majn3_upper_finite.py
       - name: No sorry or new axioms in the library
         run: python3 scripts/check_no_sorry.py
       - name: Source gate regression tests
