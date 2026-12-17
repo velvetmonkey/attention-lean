@@ -9,12 +9,15 @@
   Phase 5: Witness-separation theory — a general collision/refinement method
            for fixable-witness (and hence head-count) lower bounds.
   Phase 6: Majority — exact k(maj₅) = 4 (witness and head forms), strictly
-           above its certificate complexity 3; maj₇ bracketed at [4, 6].
+           above its certificate complexity 3; maj₇ bracketed at [5, 6].
   Phase 7: The bridge theorem — a hard-attention head output iff `Fixable`
            iff a decision list (`head_output_iff_fixable`), so head-count and
            witness-count questions coincide.
   Phase 8: Softmax bridge — the decision-list score tables realized by a
            softmax head at large β, at the Boolean-output level.
+  Phase 9: Odd majority needs at least n-3 Boolean hard heads for n ≥ 5,
+           and n-1 heads suffice, both with Lean proofs; at n = 31 the
+           lower bound is 28 heads.
 -/
 import AttentionLean.Defs
 import AttentionLean.Compute
@@ -59,3 +62,5 @@ import AttentionLean.WitnessMaj7Lower
 import AttentionLean.WitnessMaj7SignPurity
 import AttentionLean.SoftmaxMargin
 import AttentionLean.MajN3Heads
+import AttentionLean.MajN3Upper
+import AttentionLean.MajN3UpperHeads
