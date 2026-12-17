@@ -60,9 +60,4 @@ theorem boost_threshold (m : ℕ) (hm : 1 ≤ m) (xs : List Bool)
         rw [hfull, hlen] at hc ⊢
         omega
 
-#print axioms boost_count
-#print axioms finalCarry_false
-#print axioms finalCarry_true_count
-#print axioms boost_threshold
-
 end MajN3

@@ -9,7 +9,7 @@
   Phase 5: Witness-separation theory — a general collision/refinement method
            for fixable-witness (and hence head-count) lower bounds.
   Phase 6: Majority — exact k(maj₅) = 4 (witness and head forms), strictly
-           above its certificate complexity 3; maj₇ bracketed at [4, 6].
+           above its certificate complexity 3; maj₇ bracketed at [5, 6].
   Phase 7: The bridge theorem — a hard-attention head output iff `Fixable`
            iff a decision list (`head_output_iff_fixable`), so head-count and
            witness-count questions coincide.
@@ -59,3 +59,4 @@ import AttentionLean.WitnessMaj7Lower
 import AttentionLean.WitnessMaj7SignPurity
 import AttentionLean.SoftmaxMargin
 import AttentionLean.MajN3Heads
+import AttentionLean.MajN3Upper
