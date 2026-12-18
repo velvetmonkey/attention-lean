@@ -5,7 +5,7 @@ Independent Researcher
 bencassie@outlook.com  
 ORCID: 0009-0004-1899-7627
 
-Manuscript version: 17 December 2026. Pinned source: [commit ac56ac6ee1f01cb474d4072dd30da3c3079b1405](https://github.com/velvetmonkey/attention-lean/tree/ac56ac6ee1f01cb474d4072dd30da3c3079b1405). Proposed manuscript licence: CC BY 4.0. Repository code licence: MIT.
+Manuscript version: 17 December 2026. Pinned source: [commit ac56ac6ee1f01cb474d4072dd30da3c3079b1405](https://github.com/velvetmonkey/attention-lean/tree/ac56ac6ee1f01cb474d4072dd30da3c3079b1405). Manuscript licence: CC BY 4.0. Repository code licence: MIT.
 
 ## Abstract
 
@@ -120,7 +120,7 @@ We searched the phrases “hard attention heads majority lower bound,” “majo
 | A list has at most $15$ possible notices in $32$ flip cases; some case admits the collision | Lean: `MajN3.four_tests_notice_count`, `MajN3.exists_case_below_threshold` | Uses the decision-list normalization and induction. |
 | The recursive upper construction has the stated count and threshold behavior | Lean: `MajN3.boost_count`, `MajN3.boost_threshold` | These are list lemmas. |
 | Reported width-seven exclusion of five witnesses | The numbered encoding is in `AttentionLean/Maj7SAT/Formula.lean`; Lean proves its meaning in `Maj7SAT.encoding_iff`. The external five-witness UNSAT result is described in [the SAT attempt](https://github.com/velvetmonkey/attention-lean/blob/ac56ac6ee1f01cb474d4072dd30da3c3079b1405/docs/maj7-sat-attempt.md). `Maj7SAT.maj7_head_number_exact` derives exact six from that UNSAT hypothesis. | The UNSAT certificates are absent from the pinned source tree. Lean alone proves the $[5,6]$ bracket; exactly six is conditional on the external result. |
-| Reported width-nine SAT exclusions of five and six heads | External CaDiCaL UNSAT runs with DRAT checks were reported for a decision-list encoding. | The CNF encoding, symmetry reductions and proof files are absent from the pinned source tree. Readers cannot inspect the certificates there, so this is external evidence only, not a checked $[7,8]$ bracket. |
+| Reported width-nine SAT exclusions of five and six heads | External CaDiCaL UNSAT runs with DRAT checks were reported for a decision-list encoding. | The exact width-nine CNF, generation record, symmetry reductions and proof files are absent from the pinned source tree. Readers cannot inspect the certificates there, so this is external evidence only, not a checked $[7,8]$ bracket. |
 | $n-1$ heads compute majority for every odd $n\ge5$ | Lean: `MajN3.maj_odd_computable_by_n_minus_one_heads`; proof in Section 3 | Finite computer controls cover $n=5,7,9$. |
 
 The lower-bound proof uses no `sorry`, new axioms, or `native_decide`. The upper proof also uses none. The named Lean results are at source commit `ac56ac6ee1f01cb474d4072dd30da3c3079b1405`; their axiom dependencies are limited to `propext`, `Classical.choice`, and `Quot.sound` (some use fewer). Machine checking verifies the statements in the formal model, while the written proof exposes the mathematical route and the model assumptions for human review.
