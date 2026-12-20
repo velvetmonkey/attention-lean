@@ -9,6 +9,8 @@
 
 Lean 4 / Mathlib formalisation of position-local Boolean hard attention over finite Boolean cubes. It proves decision-list characterisation and, for every odd `n ≥ 5`, an `n−3` lower bound and an `n−1` construction for majority with arbitrary Boolean readout. Both bounds have Lean proofs; at `n = 31`, at least 28 heads are required. A separate softmax margin theorem realizes decision-list outputs at sufficiently large inverse temperature.
 
+Published paper on the `n−3` majority lower bound: [Majority needs nearly one Boolean hard-attention head per input bit](https://doi.org/10.5281/zenodo.25362732) (DOI 10.5281/zenodo.25362732).
+
 ## What this is, and why it matters
 
 This library asks a precise expressivity question: how many simple attention heads are needed to compute Boolean functions? The majority results prove that every odd input width `n ≥ 5` needs at least `n−3` heads (`MajN3.maj_odd_requires_n_minus_three_heads`) and that `n−1` suffice (`MajN3.maj_odd_computable_by_n_minus_one_heads`) with an arbitrary Boolean readout. The earlier theorem `maj_odd_ladder` gives the stronger lower bound `(n+3)/2` at widths 5 and 7; the new bound is stronger from width 11 onward.
