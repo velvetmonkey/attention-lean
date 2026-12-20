@@ -106,6 +106,38 @@ DRAT certificate archive is not public yet, so certificate replay currently
 runs only on the host that holds it. Readers without the archive can build and
 check the Lean proofs and regenerate the frozen CNF with the linked commands.
 
+On the archive host, run the following from the repository root. The host
+archive is `/mnt/scratch/archive/reports-1209`; these commands require access
+to that directory and do not provide a public certificate download route.
+
+```sh
+set -e
+PYTHONPATH=scripts .venv/bin/python -c 'from maj7_witness_sat_sb import build; build(7, 5)[0].to_file("maj7-nightfix.cnf")'
+cp /mnt/scratch/archive/reports-1209/maj7nightfix1209-cadical.drat .
+cp /mnt/scratch/archive/reports-1209/maj7nightfix1209-kissat.drat .
+sha256sum -c <<'HASHES'
+48363701e52db30b75c51af6a7937182c6b6c5b39cf7b2a5b5d601a95949765d  maj7-nightfix.cnf
+b43432fd850296f62f6d36d8a0dc6d83d72548d14566e8e4b8080668780e1490  maj7nightfix1209-cadical.drat
+452bae324ecd807f516c132b5ee3a08c31a3174ce76c80d8b86b8b2e69170470  maj7nightfix1209-kissat.drat
+HASHES
+mkdir -p .solver-tools
+if [ ! -d .solver-tools/drat-trim ]; then
+  git clone https://github.com/marijnheule/drat-trim.git .solver-tools/drat-trim
+fi
+git -C .solver-tools/drat-trim checkout 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
+make -C .solver-tools/drat-trim drat-trim
+.solver-tools/drat-trim/drat-trim maj7-nightfix.cnf maj7nightfix1209-cadical.drat > cadical-proofcheck.log 2>&1
+.solver-tools/drat-trim/drat-trim maj7-nightfix.cnf maj7nightfix1209-kissat.drat > kissat-proofcheck.log 2>&1
+tr '\r' '\n' < cadical-proofcheck.log | grep -Fx 's VERIFIED'
+tr '\r' '\n' < kissat-proofcheck.log | grep -Fx 's VERIFIED'
+```
+
+Both checks must exit zero and print `s VERIFIED`. See the
+[SAT attempt notes](docs/maj7-sat-attempt.md#replay-the-archived-drat-certificates)
+for the certificate provenance and recorded checks. Lean does not check these
+external DRAT certificates; its unconditional maj7 result remains the `[5, 6]`
+bracket.
+
 ## Archived version
 
 Zenodo: version DOI [10.5281/zenodo.21298767](https://doi.org/10.5281/zenodo.21298767) (v5, the hard-and-soft re-headline; concept DOI [10.5281/zenodo.21188380](https://doi.org/10.5281/zenodo.21188380) always resolves to the latest). The archived deposit corresponds to commit `f8dc423` and Lean/Mathlib v4.28.0. The paper source is `paper.md`; its version-specific claims describe that archived snapshot. The current checkout uses v4.36.0. Build the PDF with `bash build-pdf.sh` (pandoc + tectonic + JuliaMono).
