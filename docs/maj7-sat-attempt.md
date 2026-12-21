@@ -110,46 +110,55 @@ normalized log excerpts, proof sizes and hashes, exit codes, and the
 contradictory run markers are recorded in
 [`maj7-nightfix-proofcheck.txt`](maj7-nightfix-proofcheck.txt).
 
+That dated transcript describes archive access at the time of the run. Its
+"not public yet" and private-archive statements are obsolete: the CNF and
+both compressed certificates are now public at
+[DOI 10.5281/zenodo.25203366](https://doi.org/10.5281/zenodo.25203366).
+
 The run's own verification markers say failure because its parser expected
 `s VERIFIED` at the start of a line, but `drat-trim` preceded it with a
-carriage return. The exit codes and raw logs were checked in the original run;
-the certificates are held in a private archive outside this repository. An
-authorized user can replay the checks on the host that holds the archive using
-the steps below. The roughly 3.4 GB certificate archive is not public yet.
+carriage return. The exit codes and raw logs were checked in the original run.
+The two certificates are available from the public DOI record below.
 
-### Replay the archived DRAT certificates
+### Replay the public DRAT certificates
 
-The roughly 3.4 GB certificate archive is not public yet. Certificate replay
-currently runs only on the host that holds it. The two certificates are not
-included in this repository. On that host, set `MAJ7_DRAT_ARCHIVE` to the
-archive directory containing `maj7nightfix1209-cadical.drat` and
-`maj7nightfix1209-kissat.drat`. Readers without archive access can still build
-and check the Lean proofs using [the build instructions](../REPRODUCING.md#build-and-verify)
-and regenerate and hash the frozen CNF using the recipe above; neither step
-needs the certificates.
+The [public Zenodo record](https://doi.org/10.5281/zenodo.25203366) contains
+the frozen CNF, both compressed certificates, SHA-256 manifests, and the
+recorded proofcheck logs. The download is 1,318,886,282 bytes (about 1.32 GB).
+Allow at least 6 GB of free disk space for the downloads, decompressed proofs,
+tools, and logs. The recorded checks took about 63 and 30 minutes, so allow
+roughly 90 minutes for both, plus download and decompression time.
 
-On the archive host, first generate `maj7-nightfix.cnf` with the recipe above.
-Set `MAJ7_DRAT_ARCHIVE` to the archive directory, then copy and check the
-certificates:
+Run this block from the repository root with `curl`, `sha256sum`, `zstd`,
+`git`, a C compiler, and `make` installed. It keeps downloads under
+`.solver-tools/maj7-drat-public`. The fixed hash first authenticates the
+downloaded bundle manifest. That manifest checks every published file,
+including `SHA256SUMS.raw`; the raw manifest then checks the decompressed
+certificates. The CNF hash is the existing repository pin above.
 
 ```sh
 set -e
-test -n "${MAJ7_DRAT_ARCHIVE:?Set MAJ7_DRAT_ARCHIVE to the certificate directory}"
-cp "$MAJ7_DRAT_ARCHIVE"/maj7nightfix1209-cadical.drat .
-cp "$MAJ7_DRAT_ARCHIVE"/maj7nightfix1209-kissat.drat .
-sha256sum -c <<'HASHES'
-48363701e52db30b75c51af6a7937182c6b6c5b39cf7b2a5b5d601a95949765d  maj7-nightfix.cnf
-b43432fd850296f62f6d36d8a0dc6d83d72548d14566e8e4b8080668780e1490  maj7nightfix1209-cadical.drat
-452bae324ecd807f516c132b5ee3a08c31a3174ce76c80d8b86b8b2e69170470  maj7nightfix1209-kissat.drat
-HASHES
-mkdir -p .solver-tools
-if [ ! -d .solver-tools/drat-trim ]; then
-  git clone https://github.com/marijnheule/drat-trim.git .solver-tools/drat-trim
-fi
-git -C .solver-tools/drat-trim checkout 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
-make -C .solver-tools/drat-trim drat-trim
-.solver-tools/drat-trim/drat-trim maj7-nightfix.cnf maj7nightfix1209-cadical.drat > cadical-proofcheck.log 2>&1
-.solver-tools/drat-trim/drat-trim maj7-nightfix.cnf maj7nightfix1209-kissat.drat > kissat-proofcheck.log 2>&1
+mkdir -p .solver-tools/maj7-drat-public
+cd .solver-tools/maj7-drat-public
+for file in SHA256SUMS.bundle SHA256SUMS.raw README.md zenodo-metadata.json \
+  maj7nightfix1209.cnf maj7nightfix1209-cadical.drat.zst \
+  maj7nightfix1209-kissat.drat.zst \
+  maj7nightfix1209-cadical-proofcheck.log \
+  maj7nightfix1209-kissat-proofcheck.log; do
+  curl -fL --retry 5 -o "$file" \
+    "https://zenodo.org/api/records/25203366/files/$file/content"
+done
+printf '%s\n' '753b902db5fdada7a593a26cd99295f8d92bd1aff00bb6223199d7679f8a5612  SHA256SUMS.bundle' \
+  | nice -n 19 sha256sum -c -
+nice -n 19 sha256sum -c SHA256SUMS.bundle
+nice -n 19 zstd -d maj7nightfix1209-cadical.drat.zst
+nice -n 19 zstd -d maj7nightfix1209-kissat.drat.zst
+nice -n 19 sha256sum -c SHA256SUMS.raw
+git clone https://github.com/marijnheule/drat-trim.git drat-trim
+git -C drat-trim checkout 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
+nice -n 19 make -C drat-trim drat-trim
+nice -n 19 drat-trim/drat-trim maj7nightfix1209.cnf maj7nightfix1209-cadical.drat > cadical-proofcheck.log 2>&1
+nice -n 19 drat-trim/drat-trim maj7nightfix1209.cnf maj7nightfix1209-kissat.drat > kissat-proofcheck.log 2>&1
 tr '\r' '\n' < cadical-proofcheck.log | grep -Fx 's VERIFIED'
 tr '\r' '\n' < kissat-proofcheck.log | grep -Fx 's VERIFIED'
 ```
@@ -157,8 +166,8 @@ tr '\r' '\n' < kissat-proofcheck.log | grep -Fx 's VERIFIED'
 Both `drat-trim` commands must exit 0 and print `s VERIFIED` in their
 normalized logs. The recorded verification times were 3784.683 seconds
 (about 63 minutes) for CaDiCaL and 1827.732 seconds (about 30 minutes) for
-Kissat. An outside reader cannot replay these checks until the archive is
-made public.
+Kissat. Lean does not check these external certificates; the unconditional
+kernel bracket remains `[5, 6]`.
 
 ## Lean encoding proof (2026-12-13)
 
