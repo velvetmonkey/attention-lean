@@ -99,12 +99,14 @@ python3 -m venv .venv
 `scripts/maj7_witness_sat.py` is the original encoder, with the maj5/3 CNF
 control and strong-face controls. `scripts/maj7_witness_sat_sb.py` is the
 frozen symmetry-breaking encoder used for the maj7/5 UNSAT result. The exact
-CNF generation, hashes, archive access requirements, and replay commands are in
+CNF generation, hashes, public download, and replay commands are in
 [`docs/maj7-sat-attempt.md`](docs/maj7-sat-attempt.md). These experiments do
 not change the Lean-checked `k(maj₇) ∈ [5, 6]` bracket. The roughly 3.4 GB
-DRAT certificate archive is not public yet, so certificate replay currently
-runs only on the host that holds it. Readers without the archive can build and
-check the Lean proofs and regenerate the frozen CNF with the linked commands.
+certificates are available from [Zenodo DOI 10.5281/zenodo.25203366](https://doi.org/10.5281/zenodo.25203366).
+Use the single [public replay procedure](docs/maj7-sat-attempt.md#replay-the-public-drat-certificates)
+to download, check, decompress, and verify both certificates. Lean does not
+check these external DRAT certificates; its unconditional maj7 result remains
+the `[5, 6]` bracket.
 
 ## Archived version
 
